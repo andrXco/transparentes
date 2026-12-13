@@ -8,15 +8,16 @@ from pydantic import ValidationError
 from app.identity import SyntheticIdentity
 from app.support_models import SupportInput
 
-FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pereira"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+CITIES = {"pereira": "66001", "cali": "76001", "manizales": "17001"}
 SOURCES = ("municipal.csv", "privada.csv")
 IDENTITY_FIELDS = ("country", "document_type", "document_number")
 SOURCE_FIELDS = ("organization_id", "system", "external_id")
 PLACEHOLDER_MERCHANT = "00000000-0000-4000-8000-000000000000"
 
 
-def read(name: str) -> list[dict[str, str]]:
-    with (FIXTURES / name).open(encoding="utf-8", newline="") as handle:
+def read(name: str, city: str = "pereira") -> list[dict[str, str]]:
+    with (FIXTURES / city / name).open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
 
 
@@ -33,27 +34,31 @@ def validate(row: dict[str, str]) -> SyntheticIdentity:
     return identity
 
 
-def expected_rows() -> dict[tuple[str, int], dict[str, str]]:
-    return {(row["source_file"], int(row["row"])): row for row in read("resultados-esperados.csv")}
+def expected_rows(city: str = "pereira") -> dict[tuple[str, int], dict[str, str]]:
+    return {(row["source_file"], int(row["row"])): row for row in read("resultados-esperados.csv", city)}
 
 
-def source_rows():
+def source_rows(city: str = "pereira"):
     for name in SOURCES:
-        for number, row in enumerate(read(name), start=1):
+        for number, row in enumerate(read(name, city), start=1):
             yield name, number, row
 
 
-def test_every_source_row_has_an_expected_result():
-    expected = expected_rows()
-    keys = [(name, number) for name, number, _ in source_rows()]
+@pytest.mark.parametrize("city", CITIES)
+def test_every_source_row_has_an_expected_result(city):
+    expected = expected_rows(city)
+    keys = [(name, number) for name, number, _ in source_rows(city)]
     assert sorted(keys) == sorted(expected)
-    for name, number, row in source_rows():
+    for name, number, row in source_rows(city):
         assert expected[name, number]["external_id"] == row["external_id"]
 
 
-@pytest.mark.parametrize(("name", "number", "row"), list(source_rows()))
-def test_rows_validate_as_expected(name, number, row):
-    expected = expected_rows()[name, number]
+@pytest.mark.parametrize(
+    ("city", "name", "number", "row"),
+    [(city, name, number, row) for city in CITIES for name, number, row in source_rows(city)],
+)
+def test_rows_validate_as_expected(city, name, number, row):
+    expected = expected_rows(city)[name, number]
     if expected["first_import"] == "rejected":
         assert expected["error_code"] == "invalid_request"
         with pytest.raises(ValidationError):
@@ -63,24 +68,27 @@ def test_rows_validate_as_expected(name, number, row):
         assert identity.document_number == expected["identity"]
 
 
-def test_rows_reference_their_own_programs():
-    programs = {row["program_id"]: row["organization_id"] for row in read("programas.csv")}
-    for _, _, row in source_rows():
+@pytest.mark.parametrize("city", CITIES)
+def test_rows_reference_their_own_programs(city):
+    programs = {row["program_id"]: row["organization_id"] for row in read("programas.csv", city)}
+    for _, _, row in source_rows(city):
         assert programs[row["program_id"]] == row["organization_id"]
-        assert row["municipality"] == "66001"
+        assert row["municipality"] == CITIES[city]
 
 
-def test_sources_are_independent_with_unique_origin_keys():
-    organizations = {name: {row["organization_id"] for row in read(name)} for name in SOURCES}
+@pytest.mark.parametrize("city", CITIES)
+def test_sources_are_independent_with_unique_origin_keys(city):
+    organizations = {name: {row["organization_id"] for row in read(name, city)} for name in SOURCES}
     assert all(len(found) == 1 for found in organizations.values())
     assert organizations["municipal.csv"].isdisjoint(organizations["privada.csv"])
 
-    origins = [tuple(row[field] for field in SOURCE_FIELDS) for _, _, row in source_rows()]
+    origins = [tuple(row[field] for field in SOURCE_FIELDS) for _, _, row in source_rows(city)]
     assert len(origins) == len(set(origins))
 
 
-def test_identities_are_synthetic():
-    for _, _, row in source_rows():
+@pytest.mark.parametrize("city", CITIES)
+def test_identities_are_synthetic(city):
+    for _, _, row in source_rows(city):
         assert row["document_number"].strip().upper().startswith("DEMO-")
 
 
@@ -119,26 +127,26 @@ MINIMUM = 5
 DELIVERY_FIELDS = ("organization_id", "system", "external_id")
 
 
-def deliveries() -> dict[tuple[str, str, str], dict[str, str]]:
-    rows = read("entregas.csv")
+def deliveries(city: str = "pereira") -> dict[tuple[str, str, str], dict[str, str]]:
+    rows = read("entregas.csv", city)
     keys = [tuple(row[field] for field in DELIVERY_FIELDS) for row in rows]
     assert len(keys) == len(set(keys))
     return dict(zip(keys, rows))
 
 
-def imported() -> dict[tuple[str, str, str], tuple[str, dict[str, str]]]:
-    expected = expected_rows()
+def imported(city: str = "pereira") -> dict[tuple[str, str, str], tuple[str, dict[str, str]]]:
+    expected = expected_rows(city)
     return {
         tuple(row[field] for field in SOURCE_FIELDS): ((name, number), row)
-        for name, number, row in source_rows()
+        for name, number, row in source_rows(city)
         if expected[name, number]["first_import"] == "created"
     }
 
 
-def delivered_cells() -> dict[tuple[str, str, str], dict]:
-    sources = imported()
+def delivered_cells(city: str = "pereira") -> dict[tuple[str, str, str], dict]:
+    sources = imported(city)
     cells: dict[tuple[str, str, str], dict] = {}
-    for key, delivery in deliveries().items():
+    for key, delivery in deliveries(city).items():
         _, row = sources[key]
         delivered_at = datetime.fromisoformat(delivery["delivered_at"]).astimezone(UTC)
         amount = int(delivery["corrected_amount_cop"] or delivery["amount_cop"])
@@ -152,9 +160,10 @@ def delivered_cells() -> dict[tuple[str, str, str], dict]:
     return cells
 
 
-def test_deliveries_reference_created_supports_and_match_expected_rows():
-    sources, expected = imported(), expected_rows()
-    planned = deliveries()
+@pytest.mark.parametrize("city", CITIES)
+def test_deliveries_reference_created_supports_and_match_expected_rows(city):
+    sources, expected = imported(city), expected_rows(city)
+    planned = deliveries(city)
     assert set(planned) <= set(sources)
     for key, (position, row) in sources.items():
         result = expected[position]
@@ -221,9 +230,10 @@ def test_correction_replaces_the_amount_instead_of_adding_it():
     )
 
 
-def test_expected_cells_cover_publication_and_both_suppression_rules():
-    cells = delivered_cells()
-    expected = read("celdas-esperadas.csv")
+@pytest.mark.parametrize("city", CITIES)
+def test_expected_cells_cover_publication_and_suppression(city):
+    cells = delivered_cells(city)
+    expected = read("celdas-esperadas.csv", city)
     assert {(row["municipality"], row["period"], row["support_type"]) for row in expected} == set(cells)
     reasons = set()
     for row in expected:
@@ -240,5 +250,55 @@ def test_expected_cells_cover_publication_and_both_suppression_rules():
             reason = ""
         assert row["reason"] == reason
         reasons.add(reason)
-    assert reasons == {"", "count_below_threshold", "merchants_below_threshold"}
+    required_reasons = {"", "count_below_threshold"}
+    if city == "pereira":
+        required_reasons.add("merchants_below_threshold")
+    assert reasons == required_reasons
     assert len({(row["municipality"], row["period"]) for row in expected}) == 1
+
+
+@pytest.mark.parametrize(("city", "municipal_count"), [("cali", 5), ("manizales", 6)])
+def test_new_city_import_and_repeat_counts(city, municipal_count):
+    expected = expected_rows(city)
+    for name, count in (("municipal.csv", municipal_count), ("privada.csv", 2)):
+        results = [row for (filename, _), row in expected.items() if filename == name]
+        assert len(results) == count
+        assert {(row["first_import"], row["repeat_import"], row["error_code"]) for row in results} == {
+            ("created", "unchanged", ""),
+        }
+
+
+def test_intermunicipal_duplicate_and_compatible_support():
+    duplicate_rows = {}
+    compatible_rows = []
+    cities = ("cali", "manizales")
+    for city in cities:
+        expected = expected_rows(city)
+        for filename, number, row in source_rows(city):
+            result = expected[filename, number]
+            if result["case"] == "duplicate_intermunicipal":
+                assert city not in duplicate_rows
+                assert result["duplicate_check"] == "review_required"
+                key = tuple(row[field] for field in SOURCE_FIELDS)
+                duplicate_rows[city] = (row, deliveries(city).get(key))
+            elif result["case"] == "compatible_supports":
+                assert result["duplicate_check"] == "clear"
+                assert result["delivery"] == "delivered"
+                compatible_rows.append(row)
+
+    assert set(duplicate_rows) == set(cities)
+    (cali, cali_delivery), (manizales, manizales_delivery) = (
+        duplicate_rows[city] for city in cities
+    )
+    assert cali["municipality"] != manizales["municipality"]
+    assert cali["organization_id"] != manizales["organization_id"]
+    assert validate(cali) == validate(manizales)
+    assert cali["support_type"] == manizales["support_type"]
+    assert abs(datetime.fromisoformat(cali["occurred_at"]) -
+               datetime.fromisoformat(manizales["occurred_at"])) <= timedelta(days=30)
+    assert cali_delivery and cali_delivery["duplicate_resolution"].strip()
+    assert manizales_delivery is None
+
+    compatible, = compatible_rows
+    assert validate(compatible) == validate(cali)
+    assert compatible["support_type"] != cali["support_type"]
