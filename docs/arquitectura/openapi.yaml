@@ -265,7 +265,8 @@ paths:
       summary: Consultar indicadores públicos del contexto territorial
       parameters:
         - {$ref: '#/components/parameters/Municipality'}
-        - {$ref: '#/components/parameters/Period'}
+        - {name: period, in: query, description: Periodo en el formato de su tipo, schema: {$ref: '#/components/schemas/TerritoryPeriod'}}
+        - {name: period_type, in: query, schema: {$ref: '#/components/schemas/TerritoryPeriodType'}}
       responses:
         '200':
           description: Indicadores y metadatos de sus snapshots
@@ -280,7 +281,8 @@ paths:
                     items: {$ref: '#/components/schemas/TerritoryIndicator'}
               example:
                 indicators:
-                  - {geography_code: '66001', geography_level: municipality, provider: fixture, dataset: ejemplo, indicator: establecimientos, period: '2026-12', unit: conteo, value: 42, fetched_at: '2026-12-12T19:00:00Z', simulated: true}
+                  - {geography_code: '66001', geography_name: Pereira A.M., geography_level: metropolitan_area, provider: DANE vía Croma, dataset: GEIH - Mercado laboral por ciudades y áreas metropolitanas, dataset_url: 'https://www.dane.gov.co/files/operaciones/GEIH/anex-GEIH-oct2026.xlsx', indicator: Tasa de Desocupación (TD), period: '2026-10', period_type: rolling_quarter, unit: percent, value: 9.6277, source_as_of: '2026-12-07T12:41:37Z', fetched_at: '2026-12-13T04:37:40Z', simulated: false}
+                  - {geography_code: '66001', geography_name: Pereira, geography_level: municipality, provider: DANE vía Croma, dataset: Índice de Pobreza Multidimensional municipal - Censo 2018, dataset_url: 'https://www.dane.gov.co/files/investigaciones/condiciones_vida/pobreza/2018/informacion-censal/anexo-censal-pobreza-municipal-2018.xlsx', indicator: Índice de Pobreza Multidimensional (total), period: '2018', period_type: census_year, unit: percent, value: 15.1, source_as_of: '2026-12-04T12:16:18Z', fetched_at: '2026-12-13T04:37:40Z', simulated: false}
         '422': {$ref: '#/components/responses/Invalid'}
         '503': {$ref: '#/components/responses/Unavailable'}
 components:
@@ -465,17 +467,29 @@ components:
         support_type: {type: string}
         count: {type: integer, minimum: 0}
         amount_cop: {$ref: '#/components/schemas/AmountCOP'}
+    TerritoryPeriodType:
+      enum: [year, census_year, quarter, rolling_quarter, month]
+      description: Tipo de periodo que publica la fuente. Un extracto de registro con corte mensual se publica como month.
+    TerritoryPeriod:
+      type: string
+      pattern: '^[0-9]{4}(-(0[1-9]|1[0-2])|-Q[1-4])?$'
+      description: Formato según period_type. year y census_year usan YYYY; quarter usa YYYY-Qn; rolling_quarter usa YYYY-MM, el último de sus tres meses; month usa YYYY-MM.
     TerritoryIndicator:
       type: object
-      required: [geography_code, geography_level, provider, dataset, indicator, period, unit, value, fetched_at, simulated]
+      description: Indicador oficial en el nivel geográfico y el periodo que publica su fuente. Un área metropolitana o una jurisdicción de cámara no se presenta como municipio.
+      required: [geography_code, geography_name, geography_level, provider, dataset, dataset_url, indicator, period, period_type, unit, value, source_as_of, fetched_at, simulated]
       properties:
-        geography_code: {type: string}
-        geography_level: {enum: [municipality, department, country]}
+        geography_code: {type: string, description: 'Código DIVIPOLA del municipio o del municipio núcleo, o identificador de la cámara de comercio'}
+        geography_name: {type: string}
+        geography_level: {enum: [municipality, metropolitan_area, chamber_jurisdiction, department, country]}
         provider: {type: string}
         dataset: {type: string}
+        dataset_url: {type: string, format: uri}
         indicator: {type: string}
-        period: {$ref: '#/components/schemas/Period'}
+        period: {$ref: '#/components/schemas/TerritoryPeriod'}
+        period_type: {$ref: '#/components/schemas/TerritoryPeriodType'}
         unit: {type: string}
         value: {type: number}
+        source_as_of: {$ref: '#/components/schemas/Timestamp', description: Corte de los datos del proveedor}
         fetched_at: {$ref: '#/components/schemas/Timestamp'}
         simulated: {type: boolean}

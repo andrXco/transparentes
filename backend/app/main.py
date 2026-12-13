@@ -9,7 +9,10 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.database import create_database_engine
+from app.duplicates import pilot_duplicate_review
 from app.errors import ApiError, error_responses, install_error_handlers
+from app.import_routes import router as import_router
+from app.analytics_routes import router as analytics_router
 from app.merchant_routes import router as merchant_router
 from app.support_routes import router as support_router
 from app.supports import DeliveryReview
@@ -35,10 +38,14 @@ def create_app(
     api = FastAPI(title="Transparentes", version="0.1.0", lifespan=lifespan)
 
     api.state.settings = configuration
-    api.state.delivery_review = delivery_review
+    api.state.delivery_review = (
+        pilot_duplicate_review(configuration) if delivery_review is None else delivery_review
+    )
     install_error_handlers(api)
     api.include_router(support_router)
     api.include_router(merchant_router)
+    api.include_router(import_router)
+    api.include_router(analytics_router)
 
     @api.get("/health", operation_id="getHealth", responses=error_responses(503))
     def health(request: Request) -> Health:

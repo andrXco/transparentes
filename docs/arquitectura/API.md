@@ -31,7 +31,9 @@ Los errores devuelven `error.code`. La API protege los identificadores de entrad
 
 Construye agregados reconstruibles por ciudad, tipo y mes a partir de entregas vigentes y sus correcciones. Publica el corte, la procedencia y el indicador de simulación. La actualización mantiene la última proyección exitosa disponible y cambia el corte al publicar un conjunto completo. Los snapshots territoriales conservan nivel, código geográfico, proveedor, conjunto, indicador, periodo, unidad y fecha de consulta.
 
-Como propuesta para la revisión de #9, la demo ofrece celdas fijas de ciudad, tipo y mes y suprime las que tienen menos de cinco entregas. Los filtros seleccionan celdas publicadas y el endpoint omite totales marginales que permitirían reconstruir las suprimidas.
+`GET /v1/public/territories` publica cada indicador oficial con el nivel geográfico y el periodo que publica su fuente (D11). Los niveles son `municipality`, `metropolitan_area`, `chamber_jurisdiction`, `department` y `country`; un área metropolitana o una jurisdicción de cámara nunca se presenta como municipio. `period_type` indica cómo leer `period`: `year` y `census_year` usan `YYYY`, `quarter` usa `YYYY-Qn`, `rolling_quarter` usa `YYYY-MM` (el último de sus tres meses) y `month` usa `YYYY-MM`. Un extracto de registro con corte mensual, como el RUES, se publica como `month`. Cada indicador incluye `geography_name`, `dataset_url`, `source_as_of` (corte del proveedor) y `fetched_at` (fecha de consulta). Los filtros `period` y `period_type` usan esos mismos formatos. El `Period` de los apoyos y del resumen público sigue siendo `YYYY-MM`.
+
+`GET /v1/public/summary` aplica la regla aprobada D6. Con la configuración inicial, cada celda fija de municipio, tipo de apoyo y mes requiere al menos cinco entregas y cinco comerciantes distintos. Los filtros solo seleccionan celdas visibles. La respuesta omite el conteo de comerciantes y los totales marginales que permitirían reconstruir celdas suprimidas.
 
 La prueba de contrato valida el documento y comprueba los métodos, identificadores, códigos y esquemas de seguridad de las operaciones que FastAPI va publicando. Los módulos de importación, duplicidad y proyección usan este archivo como propuesta de integración para revisión en el issue #2.
 
@@ -39,7 +41,7 @@ La prueba de contrato valida el documento y comprueba los métodos, identificado
 
 El backend local resuelve las credenciales institucionales mediante `TRANSPARENTES_INSTITUTION_CREDENTIALS`. Es una matriz JSON de objetos con `actor_id`, `organization_id` y `token`. Genera cada token fuera de Git. La organización de la credencial debe tener un programa en la base operativa.
 
-El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. La composición de FastAPI recibe la política de revisión mediante `create_app(delivery_review=...)`. La política usa la conexión SQLite de la misma unidad de trabajo. Al autorizar, la transacción conserva la revisión y la entrega. Al pedir revisión, puede conservar la alerta y la API devuelve `duplicate_review_required`. Hasta conectar #7, la declaración de entrega devuelve `unavailable`.
+El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. FastAPI activa la política D1 por defecto y permite inyectar otra mediante `create_app(delivery_review=...)`. La revisión y la entrega usan la misma unidad de trabajo de SQLite. Una alerta pendiente se conserva y la API devuelve `duplicate_review_required`. La entidad titular puede resolverla mediante el [comando institucional](../../backend/DUPLICATE_REVIEW.md).
 
 ## Credencial del comerciante
 

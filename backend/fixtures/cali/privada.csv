@@ -1,0 +1,3 @@
+country,document_type,document_number,program_id,municipality,support_type,organization_id,system,external_id,occurred_at
+CO,CC,DEMO-INTERMUNICIPAL-01,fondo-reactiva-cali,76001,capacitacion,fondo-demo-cali,crm-fondo,FON-CAL-0001,2026-11-10T14:00:00-05:00
+CO,CC,DEMO-CAL-CAP-02,fondo-reactiva-cali,76001,capacitacion,fondo-demo-cali,crm-fondo,FON-CAL-0002,2026-11-10T14:00:00-05:00

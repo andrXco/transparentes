@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 
 from app.config import InstitutionalCredential
+from app.duplicates import DuplicateCheck, DuplicateReview
 from app.errors import ApiError, error_responses
 from app.institution_auth import institution_actor
 from app.support_models import EventInput, InstitutionEvent, Support, SupportInput
@@ -23,6 +24,20 @@ Actor = Annotated[InstitutionalCredential, Depends(institution_actor)]
 def create(data: SupportInput, actor: Actor, request: Request) -> Support:
     with UnitOfWork(request.app.state.engine).write() as connection:
         return create_support(connection, actor, data)
+
+
+@router.post(
+    "/{id}/duplicate-check",
+    operation_id="checkSupportDuplicates",
+    responses=error_responses(401, 404, 422),
+)
+def check_duplicates(id: UUID, actor: Actor, request: Request) -> DuplicateCheck:
+    review = request.app.state.delivery_review
+    with UnitOfWork(request.app.state.engine).write() as connection:
+        support = support_for_institution(connection, str(id), actor.organization_id)
+        if not isinstance(review, DuplicateReview):
+            raise ApiError(503, "unavailable")
+        return review.check(connection, support["id"])
 
 
 @router.post(

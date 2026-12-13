@@ -1,0 +1,11 @@
+country,document_type,document_number,program_id,municipality,support_type,organization_id,system,external_id,occurred_at
+co,cc, demo-pereira-01 ,fondo-reactiva-demo,66001,bono,fondo-comercio-demo,crm-fondo,FCD-2026-101,2026-11-06T14:20:00-05:00
+CO,CC,DEMO-PEREIRA-02,fondo-reactiva-demo,66001,capacitacion,fondo-comercio-demo,crm-fondo,FCD-2026-102,2026-11-07T09:00:00-05:00
+CO,CC,DEMO-PEREIRA-05,fondo-reactiva-demo,66001,bono,fondo-comercio-demo,crm-fondo,FCD-2026-103,2026-11-08T16:30:00-05:00
+CO,CC,DEMO-PEREIRA-06,fondo-reactiva-demo,66001,bono,fondo-comercio-demo,crm-fondo,FCD-2026-104,2026-11-09T10:00:00
+CO,CC,DEMO-PEREIRA-08,fondo-reactiva-demo,66001,capacitacion,fondo-comercio-demo,crm-fondo,FCD-2026-105,2026-11-10T10:00:00-05:00
+CO,CC,DEMO-PEREIRA-09,fondo-reactiva-demo,66001,insumos,fondo-comercio-demo,crm-fondo,FCD-2026-106,2026-08-03T09:00:00-05:00
+CO,CC,DEMO-PEREIRA-09,fondo-reactiva-demo,66001,insumos,fondo-comercio-demo,crm-fondo,FCD-2026-107,2026-09-07T09:00:00-05:00
+CO,CC,DEMO-PEREIRA-10,fondo-reactiva-demo,66001,insumos,fondo-comercio-demo,crm-fondo,FCD-2026-108,2026-08-04T11:00:00-05:00
+CO,CC,DEMO-PEREIRA-10,fondo-reactiva-demo,66001,insumos,fondo-comercio-demo,crm-fondo,FCD-2026-109,2026-09-08T11:00:00-05:00
+CO,CC,DEMO-PEREIRA-11,fondo-reactiva-demo,66001,insumos,fondo-comercio-demo,crm-fondo,FCD-2026-110,2026-09-09T14:00:00-05:00

@@ -17,7 +17,10 @@ node "Equipo de desarrollo · Windows" as PC {
 
   folder "backend/fixtures/pereira/" as Fixtures {
     artifact "CSV municipal y CSV privado" as CSV
-    artifact "Fixtures de contexto territorial" as Contexto
+  }
+
+  folder "backend/snapshots/territorios/" as Snapshots {
+    artifact "Indicadores oficiales\nnivel y periodo de su fuente" as Contexto
   }
 
   folder "backend/data/" as Data {
@@ -32,7 +35,7 @@ UI --> API : HTTP loopback
 API --> SQLite : repositorios / transacciones
 API --> DuckDB : lee agregados
 CLI --> CSV : carga sintética
-CLI --> Contexto : lee snapshots simulados
+API --> Contexto : lee snapshots oficiales sin red
 CLI --> SQLite : usa los casos de uso locales
 CLI --> DuckDB : reconstruye la proyección
 API ..> Env : lee al iniciar

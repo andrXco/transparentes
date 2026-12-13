@@ -15,8 +15,8 @@ rectangle "Operación · Datos sintéticos" {
 
 rectangle "Contexto territorial · Datos abiertos" {
   cloud "Socrata y Croma\nDatos.gov.co y cifras DANE" as Abiertos
-  file "Fixtures locales" as Fixtures
-  component "Normalización contextual\nProveedor, periodo, unidad y nivel" as Normalizacion
+  file "Snapshots versionados\nbackend/snapshots" as Fixtures
+  component "Normalización contextual\nProveedor, periodo y su tipo, unidad y nivel" as Normalizacion
   artifact "Snapshots con procedencia" as Snapshots
   Abiertos --> Normalizacion : al habilitar
   Fixtures --> Normalizacion : piloto local
@@ -28,12 +28,14 @@ rectangle "Publicación · Proyecciones reconstruibles" {
   database "DuckDB local" as DuckDB
   database "MotherDuck opcional" as MotherDuck
   component "Tablero público\nAgregados, supresión y fecha de corte" as Tablero
-  Lotes --> DuckDB
+  Lotes --> DuckDB : municipio, mes, tipo, monto\ny conteo sin identificadores
   Lotes ..> MotherDuck : exportación agregada
-  DuckDB --> Tablero : piloto local
+  database "Celdas y corte en SQLite" as Proyeccion
+  DuckDB --> Proyeccion : publicación atómica
+  Proyeccion --> Tablero : D6 · mínimos configurables\n5 entregas y 5 comerciantes distintos por defecto\nceldas fijas sin totales marginales
   MotherDuck ..> Tablero : al habilitar
 }
 
-SQLite --> Lotes : entregas vigentes
-Snapshots --> Lotes : indicadores compatibles
+SQLite --> Lotes : entregas vigentes y conteo\nde comerciantes distintos por celda
+Snapshots --> Tablero : indicadores con su nivel y periodo de origen (D11), por separado
 @enduml

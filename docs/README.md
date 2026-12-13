@@ -7,7 +7,7 @@
 | Producto | [Contexto](CONTEXTO.md) y [requisitos](producto/REQUISITOS.md) | El alcance, los perfiles o la evidencia necesaria para cumplir el reto. |
 | Backend | [Arquitectura](arquitectura/README.md) y [API](arquitectura/API.md) | Un límite de módulo, puerto, integración o contrato HTTP. |
 | Datos | [Modelo](datos/MODELO.md) y [fuentes](datos/FUENTES.md) | Una entidad, relación, regla de identidad, origen o criterio de publicación. |
-| Entrega | [Fase inicial de Pereira](entrega/LOCAL.md) y [MVP y demo](entrega/MVP.md) | El entorno, la secuencia de implementación, una prueba o la preparación del pitch. |
+| Entrega | [Fase inicial de Pereira](entrega/LOCAL.md), [guion de aceptación](entrega/ACEPTACION.md), [proyección pública](entrega/ANALITICA.md) y [MVP y demo](entrega/MVP.md) | El entorno, la secuencia de implementación, una prueba o la preparación del pitch. |
 | Visuales | [Fuentes PlantUML](mapas/README.md) | El texto de referencia del diagrama. Cada fuente se enlaza con su documento. |
 
 ## Cómo mantenerla

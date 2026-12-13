@@ -6,11 +6,11 @@
 
 | Fuente | Aporte al proyecto | Estado |
 | --- | --- | --- |
-| Pereira municipal y privada | Dos fuentes sintéticas independientes para probar ingestión y coincidencias. | Fixtures por crear. |
+| Pereira municipal y privada | Dos fuentes sintéticas independientes para probar ingestión y coincidencias. | [Fixtures y resultados esperados](../../backend/fixtures/pereira/README.md). |
 | Cali y Manizales | Fuentes sintéticas adicionales para probar cruce intermunicipal. | Fixtures por crear con el mismo contrato. |
 | Registros municipales, Gobierno nacional y sector privado | Referencias de origen institucional. El reto menciona el formulario, tablero y fondo de Cali y las rutas municipales de Pereira y Manizales. | El evento carece de integraciones institucionales habilitadas. [Reto oficial](https://hack.usecroma.com/retos/apoyos-que-se-pueden-seguir/md) |
-| Datos.gov.co / Socrata | Datos abiertos en CSV o JSON para contexto y cruce territorial compatible. | Dataset, endpoint y campos por verificar. [Portal de Datos Abiertos](https://www.datos.gov.co/) |
-| DANE / Croma | Contexto estadístico público; GEIH, EMICRON, IPM o censo son candidatos según cobertura y pertinencia. | Indicador, geografía, periodo y consulta por verificar. [DANE](https://www.dane.gov.co/) · [Croma Colombia](https://usecroma.com/es/co) |
+| Datos.gov.co / Socrata | Datos abiertos en CSV o JSON para contexto y cruce territorial compatible. | Verificado: RUES de Confecámaras (`c82u-588k`), matrículas activas de personas naturales por jurisdicción de cámara. [Snapshots y consulta](../../backend/snapshots/territorios/README.md) |
+| DANE / Croma | Contexto estadístico público; GEIH, EMICRON, IPM o censo son candidatos según cobertura y pertinencia. | Verificado: TD de la GEIH por área metropolitana (trimestre móvil a octubre de 2026) e IPM municipal del censo 2018. [Snapshots y consulta](../../backend/snapshots/territorios/README.md) · [Croma Colombia](https://usecroma.com/es/co) |
 | SQLite local | Registro operativo relacional de los apoyos del piloto. | Las migraciones preparan la base de Pereira. El importador incorporará los registros ficticios. [Arranque local](../entrega/LOCAL.md) |
 | DuckDB / MotherDuck | Proyecciones agregadas para consultas estadísticas. | Herramientas consideradas en el diseño previo. La implementación del tablero queda para una fase posterior. |
 
@@ -19,6 +19,15 @@
 **Operativo.** Conservar organización, sistema de origen, ID externo, municipio y fecha de ingestión. El lote puede contener altas, declaraciones o correcciones autorizadas. Los registros del prototipo se inventan para la demo. Las muestras anonimizadas solo se incorporarían si están autorizadas y ofrecen una utilidad concreta.
 
 **Estadístico.** Registrar proveedor, dataset, descripción del indicador, periodo, unidad, código territorial, nivel geográfico y fecha de consulta. Una cifra de informalidad describe contexto y requiere un denominador verificable para calcular cobertura. Una cifra departamental conserva su nivel aunque se visualice al lado de indicadores municipales.
+
+Cobertura que publica `GET /v1/public/territories` para Pereira (`66001`), sin reetiquetar ninguna cifra como municipal (D11):
+
+| Indicador | Fuente | Nivel | Cobertura real | Periodo |
+| --- | --- | --- | --- | --- |
+| Tasa de desocupación (TD) | DANE GEIH vía Croma | `metropolitan_area` | Pereira A.M.: Pereira, Dosquebradas y La Virginia | `2026-10`, `rolling_quarter` (agosto a octubre) |
+| IPM total | DANE vía Croma | `municipality` | Pereira | `2018`, `census_year` |
+| Privación por trabajo informal | DANE vía Croma | `municipality` | Pereira; mide hogares en 2018, no la informalidad actual | `2018`, `census_year` |
+| Matrículas activas de personas naturales | Confecámaras RUES vía datos.gov.co | `chamber_jurisdiction` | Jurisdicción de la Cámara de Comercio de Pereira, que no equivale al municipio | `2026-12`, `month` (extracto del registro) |
 
 **Analítico.** El snapshot incluye fecha de corte, origen y marca de simulación. Si un proveedor público está caído, usar el último snapshot disponible o un fixture claramente señalado. Las consultas del tablero se sirven desde la proyección y conservan la fecha de la actualización efectiva.
 

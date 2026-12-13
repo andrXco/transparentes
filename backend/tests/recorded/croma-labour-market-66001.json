@@ -1,0 +1,53 @@
+{
+  "_recorded": "POST https://api.croma.run/co/dane/labour-market/v1 territory_code=66001 territory_level=metropolitan_area indicator_code=unemployment_rate period_type=rolling_quarter per_page=2, on 2026-12-13. Signed document_url fields removed.",
+  "as_of": "2026-12-07T12:41:37.312Z",
+  "territory_code": "66001",
+  "territory_level": "metropolitan_area",
+  "indicator_code": "unemployment_rate",
+  "period_type": "rolling_quarter",
+  "domain": null,
+  "from_date": null,
+  "to_date": null,
+  "total": 236,
+  "total_is_exact": true,
+  "page": 1,
+  "per_page": 2,
+  "total_pages": 118,
+  "count": 2,
+  "results": [
+    {
+      "series_id": "rolling_quarter:66001-am:total:unemployment_rate:2026-10",
+      "territory_code": "66001",
+      "territory_name": "Pereira A.M.",
+      "territory_level": "metropolitan_area",
+      "domain": "total",
+      "indicator_code": "unemployment_rate",
+      "indicator": "Tasa de Desocupación (TD)",
+      "unit": "percent",
+      "period_type": "rolling_quarter",
+      "period": "2026-10",
+      "period_start": "2026-10-01",
+      "year": 2026,
+      "value": 9.627673375565163,
+      "release": "2026-10",
+      "source_document_url": "https://www.dane.gov.co/files/operaciones/GEIH/anex-GEIH-oct2026.xlsx"
+    },
+    {
+      "series_id": "rolling_quarter:66001-am:total:unemployment_rate:2026-09",
+      "territory_code": "66001",
+      "territory_name": "Pereira A.M.",
+      "territory_level": "metropolitan_area",
+      "domain": "total",
+      "indicator_code": "unemployment_rate",
+      "indicator": "Tasa de Desocupación (TD)",
+      "unit": "percent",
+      "period_type": "rolling_quarter",
+      "period": "2026-09",
+      "period_start": "2026-09-01",
+      "year": 2026,
+      "value": 9.739519681200507,
+      "release": "2026-10",
+      "source_document_url": "https://www.dane.gov.co/files/operaciones/GEIH/anex-GEIH-oct2026.xlsx"
+    }
+  ]
+}
