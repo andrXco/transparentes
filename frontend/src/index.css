@@ -479,30 +479,38 @@
 .map-shape {
   fill: #f8fbfa;
   stroke: #91b8aa;
-  stroke-width: 2;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 
-.map-river {
-  fill: none;
-  stroke: #c3dcd3;
-  stroke-width: 2;
-  stroke-dasharray: 5 7;
+.map-location {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.2s ease;
 }
 
-.map-location circle:first-child {
+.colombia-map svg.has-active .map-location:not(.is-active) {
+  opacity: 0.35;
+}
+
+.map-halo {
   fill: rgba(196, 249, 102, 0.34);
   stroke: var(--teal);
   stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease, fill 0.2s ease;
 }
 
-.map-location circle:nth-child(2) {
+.map-dot {
   fill: var(--teal);
 }
 
-.map-location path {
+.map-leader {
   fill: none;
   stroke: var(--teal);
-  stroke-width: 1.5;
+  stroke-width: 1.2;
+  transition: stroke-width 0.2s ease;
 }
 
 .map-location text {
@@ -510,12 +518,39 @@
   font-family: "Figtree", sans-serif;
   font-size: 14px;
   font-weight: 700;
+  transition: fill 0.2s ease;
 }
 
 .map-location .map-value {
   fill: var(--muted);
   font-size: 11px;
   font-weight: 600;
+}
+
+.map-location.is-active .map-halo {
+  fill: rgba(196, 249, 102, 0.7);
+  transform: scale(1.9);
+}
+
+.map-location.is-active .map-leader {
+  stroke-width: 2;
+}
+
+.map-location.is-active .map-name {
+  fill: var(--teal);
+}
+
+.map-location.is-active .map-value {
+  fill: var(--navy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-location,
+  .map-halo,
+  .map-leader,
+  .map-location text {
+    transition: none;
+  }
 }
 
 .colombia-map > p {

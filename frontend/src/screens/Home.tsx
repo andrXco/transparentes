@@ -2,6 +2,7 @@ import { Icon, Button, Stat, PublicHeader } from "../components/ui";
 import type { Page } from "../navigation";
 import { formatCop, formatCount, formatDay, totals } from "./observatory/model";
 import { usePublicData } from "./observatory/usePublicData";
+import ColombiaMap from "./home/ColombiaMap";
 
 export default function Home({ go }: { go: (page: Page) => void }) {
   const state = usePublicData();
@@ -87,36 +88,7 @@ export default function Home({ go }: { go: (page: Page) => void }) {
                     : "Ciudades del piloto"}
                 </small>
               </figcaption>
-              <svg
-                aria-label="Mapa ilustrado de Colombia con Cali, Pereira y Manizales destacadas"
-                role="img"
-                viewBox="0 0 430 520"
-              >
-                <path
-                  className="map-shape"
-                  d="M176 22 229 39 254 69 289 85 310 122 343 138 337 180 363 215 341 245 349 281 320 304 314 345 286 363 275 404 246 427 229 484 194 499 174 465 146 444 145 404 122 381 128 344 99 319 111 282 89 246 102 213 86 180 114 154 109 119 142 98 148 61Z"
-                />
-                <path className="map-river" d="M235 81c-31 61-20 103-51 151-24 37-25 81-18 129" />
-                <g className="map-location map-manizales">
-                  <circle cx="145" cy="235" r="15" />
-                  <circle cx="145" cy="235" r="5" />
-                  <path d="M159 229h77" />
-                  <text x="168" y="221">Manizales</text>
-                  <text className="map-value" x="168" y="243">30 entregas</text>
-                </g>
-                <g className="map-location map-pereira">
-                  <circle cx="137" cy="258" r="15" />
-                  <circle cx="137" cy="258" r="5" />
-                  <path d="M151 263h98" />
-                  <text x="163" y="279">Pereira · 42 entregas</text>
-                </g>
-                <g className="map-location map-cali">
-                  <circle cx="124" cy="299" r="15" />
-                  <circle cx="124" cy="299" r="5" />
-                  <path d="M138 304h91" />
-                  <text x="150" y="320">Cali · 54 entregas</text>
-                </g>
-              </svg>
+              <ColombiaMap />
               <p>Información agregada. Sin datos personales.</p>
             </figure>
           </div>
