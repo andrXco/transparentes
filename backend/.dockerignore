@@ -8,6 +8,8 @@
 !migrations/**
 !fixtures/
 !fixtures/**
+!snapshots/
+!snapshots/**
 
 **/__pycache__
 **/*.py[cod]

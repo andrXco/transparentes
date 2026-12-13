@@ -1,7 +1,7 @@
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     institution_credentials: list[InstitutionalCredential] = Field(default_factory=list)
     identity_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     identity_key_version: Annotated[int, Field(ge=1)] = 1
+    territory_source: Literal["snapshot", "http"] = "snapshot"
+    territory_snapshot_path: Path = Path("snapshots/territorios/indicadores.csv")
+    croma_api_key: Annotated[SecretStr, Field(min_length=16)] | None = None
+    socrata_app_token: SecretStr | None = None
 
     @field_validator("institution_credentials")
     @classmethod
@@ -38,6 +42,16 @@ class Settings(BaseSettings):
             raise ValueError("Institutional actors and tokens must be unique")
         return credentials
 
+    @model_validator(mode="after")
+    def http_providers_need_credentials(self):
+        if self.territory_source == "http" and self.croma_api_key is None:
+            raise ValueError("TRANSPARENTES_CROMA_API_KEY is required when TRANSPARENTES_TERRITORY_SOURCE=http")
+        return self
+
     @property
     def sqlite_path(self) -> Path:
         return (BACKEND_DIR / self.database_path).resolve()
+
+    @property
+    def territory_snapshot_file(self) -> Path:
+        return (BACKEND_DIR / self.territory_snapshot_path).resolve()
