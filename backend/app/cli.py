@@ -23,6 +23,7 @@ from app.config import BACKEND_DIR, Settings
 from app.database import create_database_engine
 from app.duplicates import DuplicateReview, pilot_duplicate_review
 from app.errors import ApiError
+from app.event_integrity import verify_event_chains
 from app.imports import ImportResults, import_rows
 from app.institution_auth import authenticate_institution
 from app.support_models import EventInput, Source
@@ -252,9 +253,28 @@ def resolve_alert(settings: Settings, support_id: UUID, alert_id: UUID, reason: 
     return 0
 
 
+def verify_integrity(settings: Settings) -> int:
+    engine = create_database_engine(settings)
+    try:
+        with UnitOfWork(engine).read() as connection:
+            failure = verify_event_chains(connection)
+    except SQLAlchemyError:
+        print("No se pudo verificar la base de datos.", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    if failure is not None:
+        print(f"Fallo de integridad: {failure}", file=sys.stderr)
+        return 1
+    print("Cadenas de eventos verificadas.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None, settings: Settings | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     groups = parser.add_subparsers(dest="group", required=True)
+    integrity = groups.add_parser("integrity", help="Integridad local de eventos")
+    integrity.add_argument("command", choices=["verify"])
     demo = groups.add_parser("demo", help="Herramientas del piloto local")
     commands = demo.add_subparsers(dest="command", required=True)
     seed = commands.add_parser("seed", help="Cargar los fixtures ficticios de una ciudad")
@@ -274,6 +294,8 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
         return refresh(settings)
 
     configuration = settings or Settings()
+    if arguments.group == "integrity":
+        return verify_integrity(configuration)
     if arguments.group == "duplicates":
         return resolve_alert(configuration, arguments.support_id, arguments.alert_id, arguments.reason)
     if configuration.identity_key is None:
