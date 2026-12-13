@@ -38,6 +38,8 @@ Columna **Estado:** ✅ implementada en `main` (verificada en el código, no sol
 
 **Infraestructura común:** el servicio estático de FastAPI, la CSP, el API Client tipado generado desde `openapi.yaml` y la sesión en `sessionStorage` son la issue #70. Estado: el montaje en el mismo origen, la CSP, el cliente tipado (`frontend/src/api/`) y la sesión en `sessionStorage` están implementados. La pantalla 07 guarda la credencial sin valor precargado, y su validación contra la API queda en #65.
 
+**Observatorio (#25):** las pantallas 05 y el bloque «Tres ciudades, un avance visible» de 01 usan `GET /v1/public/summary` y `GET /v1/public/territories?municipality=` (una consulta por ciudad publicada, porque las jurisdicciones de cámara tienen su propio código). Los filtros de ciudad, tipo y periodo se construyen con las celdas publicadas y se aplican sobre ellas, lo que equivale a filtrar en la API, porque sus filtros solo seleccionan celdas visibles. Se muestran la marca de datos ficticios, el corte, la fuente y, para cada indicador, el nivel geográfico, el periodo de su tipo, el proveedor con enlace al conjunto y el corte de la fuente. Las celdas suprimidas por D6 no llegan al cliente: la pantalla lo explica sin estimarlas, y los totales suman solo lo publicado. El bloque de 01 reemplaza «solicitudes», «asignados» y el porcentaje de avance por entregas, ciudades y monto publicados, porque la API pública no expone asignaciones.
+
 ## Elementos del prototipo sin respaldo en el backend
 
 No se simulan. Se retiran o se muestran como no disponibles:

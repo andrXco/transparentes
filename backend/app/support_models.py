@@ -81,3 +81,33 @@ class InstitutionEvent(VisibleEvent):
     source: Source
     corrects_event_id: UUID | None = None
     reason: str | None = None
+
+
+class SupportSummary(Support):
+    registered_at: AwareDatetime
+    updated_at: AwareDatetime
+    open_alerts: Annotated[int, Field(ge=0)]
+
+
+class SupportPage(BaseModel):
+    items: list[SupportSummary]
+    next_offset: int | None = None
+
+
+class SupportHistoryEvent(VisibleEvent):
+    id: UUID
+    corrects_event_id: UUID | None = None
+    reason: str | None = None
+
+
+class SupportReadAlert(BaseModel):
+    alert_id: UUID
+    kind: str
+    status: Literal["pending", "resolved"]
+    candidate_municipality: Municipality
+    candidate_program_id: Identifier
+
+
+class SupportDetail(SupportSummary):
+    events: list[SupportHistoryEvent]
+    alerts: list[SupportReadAlert]

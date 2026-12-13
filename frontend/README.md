@@ -17,3 +17,4 @@ Matriz de integración por pantalla: [`docs/frontend/INTEGRACION.md`](../docs/fr
 - `src/api/session.ts` guarda y borra las credenciales. "Cerrar sesión" llama a `clearSession()`.
 - Las fuentes Figtree y Fredoka (OFL) se empaquetan con `@fontsource`, sin solicitudes a terceros, para cumplir la CSP `'self'`.
 - pnpm está fijado en `packageManager`. Actívalo con `corepack enable`.
+- `pnpm test` ejecuta las pruebas `src/**/*.test.ts` con el runner integrado de Node 22 (`node --test`), sin framework adicional. Las funciones puras de cada pantalla (por ejemplo `src/screens/observatory/model.ts`) se prueban así.

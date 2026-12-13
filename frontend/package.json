@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "gen:api": "openapi-typescript ../docs/arquitectura/openapi.yaml -o src/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../docs/arquitectura/openapi.yaml -o src/api/schema.d.ts",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "packageManager": "pnpm@12.29.0",
   "dependencies": {
