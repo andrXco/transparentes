@@ -16,6 +16,7 @@ from app.errors import ApiError, error_responses, install_error_handlers
 from app.evidence_routes import router as evidence_router
 from app.frontend import install_frontend
 from app.import_routes import router as import_router
+from app.integrity_routes import router as integrity_router
 from app.analytics_routes import router as analytics_router
 from app.merchant_routes import router as merchant_router
 from app.report_routes import router as report_router
@@ -58,6 +59,7 @@ def create_app(
     api.include_router(analytics_router)
     api.include_router(report_router)
     api.include_router(evidence_router)
+    api.include_router(integrity_router)
 
     @api.get("/health", operation_id="getHealth", responses=error_responses(503))
     def health(request: Request) -> Health:

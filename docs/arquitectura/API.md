@@ -131,3 +131,9 @@ El archivo se guarda en `TRANSPARENTES_EVIDENCE_PATH` (en la imagen, `/var/lib/t
 `GET /v1/supports/{id}/events/{event_id}/evidence/{evidence_id}` entrega el archivo solo a la entidad dueña, con `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` y `Cache-Control: no-store`. Antes de servirlo recalcula el SHA-256; si el archivo falta o no coincide, responde `503 unavailable` y no lo entrega. Otra entidad recibe `404 not_found`, igual que con cualquier apoyo ajeno.
 
 El titular ve en `GET /v1/me/supports/{case_id}` (y en `lookup`) `evidence_count` y `evidence_sha256`, nunca los archivos ni sus identificadores.
+
+## Consulta de integridad
+
+`GET /v1/integrity` requiere una credencial institucional válida y devuelve el resultado global de `verify_event_chains`, la fecha de comprobación y el número total de apoyos que forman cadenas. `chains_ok` indica si todas las cadenas pasan la verificación. Si falla, `reason` solo contiene `verification_failed`; no expone posiciones, identificadores ni datos de eventos.
+
+Cuando están configurados `TRANSPARENTES_CHECKPOINT_PUBLIC_KEY`, `TRANSPARENTES_CHECKPOINT_MANIFEST_PATH` y `TRANSPARENTES_CHECKPOINT_SIGNATURE_PATH`, la API lee el manifiesto y la firma desde esas rutas de solo lectura y comprueba el prefijo firmado contra la base local. `checkpoint` devuelve el corte, los primeros 16 caracteres hexadecimales del SHA-256 de la clave pública y el resultado. Una falla de lectura, firma o prefijo usa el motivo genérico `verification_failed`. Si falta la clave o cualquiera de las rutas, `checkpoint` es `null`. El backend nunca escribe los archivos del checkpoint.

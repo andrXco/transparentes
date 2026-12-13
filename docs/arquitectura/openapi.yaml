@@ -514,6 +514,43 @@ paths:
                     case_reference: {type: [string, 'null']}
                     status: {const: received}
         '401': {$ref: '#/components/responses/Unauthenticated'}
+  /v1/integrity:
+    get:
+      operationId: getIntegrityStatus
+      summary: Consultar la verificación global de integridad institucional
+      description: La respuesta no incluye identificadores, hashes por apoyo ni rutas internas.
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Resultado de la verificación global y, si está configurado, del checkpoint firmado
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [chains_ok, checked_at, chains, reason, checkpoint]
+                properties:
+                  chains_ok: {type: boolean}
+                  checked_at: {$ref: '#/components/schemas/Timestamp'}
+                  chains: {type: integer, minimum: 0}
+                  reason: {type: [string, 'null'], enum: [verification_failed, null]}
+                  checkpoint:
+                    type: [object, 'null']
+                    additionalProperties: false
+                    required: [cutoff_at, public_key_fingerprint, verified, reason]
+                    properties:
+                      cutoff_at: {type: [string, 'null'], format: date-time}
+                      public_key_fingerprint: {type: [string, 'null'], pattern: '^[0-9a-f]{16}$'}
+                      verified: {type: boolean}
+                      reason: {type: [string, 'null'], enum: [verification_failed, null]}
+              example:
+                chains_ok: true
+                checked_at: '2026-12-13T17:00:00Z'
+                chains: 4
+                reason: null
+                checkpoint: null
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /v1/public/summary:
     get:
       operationId: getPublicSummary

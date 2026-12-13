@@ -61,6 +61,15 @@ actor. Asigna `"municipalities":["66001"]` a la credencial de
 y `"municipalities":["17001"]` a la de `alcaldia-manizales`.
 Sin ese campo, la credencial recibe una lista vacía de reportes.
 
+Para mostrar la consulta institucional de integridad (#69), custodia puede
+publicar el manifiesto y su firma en dos archivos configurados como
+`TRANSPARENTES_CHECKPOINT_MANIFEST_PATH` y
+`TRANSPARENTES_CHECKPOINT_SIGNATURE_PATH`. Configura además
+`TRANSPARENTES_CHECKPOINT_PUBLIC_KEY` con la clave pública Ed25519 de 64
+caracteres hexadecimales. Las rutas relativas se resuelven desde `backend/`.
+La API solo lee estos archivos; si falta la clave o alguna ruta, el campo
+`checkpoint` de `/v1/integrity` es `null`.
+
 El [issue #1](https://github.com/andrXco/transparentes/issues/1) también se puede verificar con Python 3.12 a 3.14 y `uv` instalados. Desde la raíz, ejecuta en PowerShell:
 
 ```powershell

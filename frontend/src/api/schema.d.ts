@@ -337,6 +337,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/integrity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar la verificación global de integridad institucional
+         * @description La respuesta no incluye identificadores, hashes por apoyo ni rutas internas.
+         */
+        get: operations["getIntegrityStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/summary": {
         parameters: {
             query?: never;
@@ -1395,6 +1415,51 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getIntegrityStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resultado de la verificación global y, si está configurado, del checkpoint firmado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "chains_ok": true,
+                     *       "checked_at": "2026-12-13T17:00:00Z",
+                     *       "chains": 4,
+                     *       "reason": null,
+                     *       "checkpoint": null
+                     *     }
+                     */
+                    "application/json": {
+                        chains_ok: boolean;
+                        checked_at: components["schemas"]["Timestamp"];
+                        chains: number;
+                        /** @enum {string|null} */
+                        reason: "verification_failed" | null;
+                        checkpoint: {
+                            /** Format: date-time */
+                            cutoff_at: string | null;
+                            public_key_fingerprint: string | null;
+                            verified: boolean;
+                            /** @enum {string|null} */
+                            reason: "verification_failed" | null;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            503: components["responses"]["Unavailable"];
         };
     };
     getPublicSummary: {

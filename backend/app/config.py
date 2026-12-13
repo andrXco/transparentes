@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     identity_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     identity_key_version: Annotated[int, Field(ge=1)] = 1
     checkpoint_public_key: str | None = None
+    checkpoint_manifest_path: Path | None = None
+    checkpoint_signature_path: Path | None = None
     suppression_threshold: int = Field(default=SUPPRESSION_THRESHOLD, ge=1)
     suppression_min_merchants: int = Field(default=SUPPRESSION_MIN_MERCHANTS, ge=5)
     duplicate_window_days: Annotated[int, Field(ge=0, le=timedelta.max.days)] = 30
@@ -68,6 +70,13 @@ class Settings(BaseSettings):
             raise ValueError("TRANSPARENTES_CROMA_API_KEY is required when TRANSPARENTES_TERRITORY_SOURCE=http")
         return self
 
+    @field_validator("checkpoint_manifest_path", "checkpoint_signature_path", mode="before")
+    @classmethod
+    def empty_checkpoint_paths_are_unset(cls, value):
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @property
     def sqlite_path(self) -> Path:
         return (BACKEND_DIR / self.database_path).resolve()
@@ -83,3 +92,15 @@ class Settings(BaseSettings):
     @property
     def evidence_dir(self) -> Path:
         return (BACKEND_DIR / self.evidence_path).resolve()
+
+    @property
+    def checkpoint_manifest_file(self) -> Path | None:
+        if self.checkpoint_manifest_path is None:
+            return None
+        return (BACKEND_DIR / self.checkpoint_manifest_path).resolve()
+
+    @property
+    def checkpoint_signature_file(self) -> Path | None:
+        if self.checkpoint_signature_path is None:
+            return None
+        return (BACKEND_DIR / self.checkpoint_signature_path).resolve()
