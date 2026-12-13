@@ -1,0 +1,76 @@
+name: promote-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_digest:
+        description: Published digest verified in staging (sha256:...)
+        type: string
+        required: true
+      confirm:
+        description: Re-enter the exact digest to authorize promotion
+        type: string
+        required: true
+
+permissions: {}
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: promote-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main' && github.repository == 'andrXco/transparentes'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Authorize the promoter
+        env:
+          PROMOTERS: ${{ vars.PRODUCTION_PROMOTERS }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          read -r -a allowed <<< "$PROMOTERS"
+          for actor in "${allowed[@]}"; do
+            if [[ "$actor" == "$GITHUB_ACTOR" && "$actor" == "$TRIGGERING_ACTOR" ]]; then
+              exit 0
+            fi
+          done
+          echo '::error::The actor is not authorized by PRODUCTION_PROMOTERS.'
+          exit 1
+
+      - name: Verify staging evidence and record promotion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ inputs.image_digest }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "$CONFIRM" == "$DIGEST" ]]
+          runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/verify-staging.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=100")
+          staging=$(jq -rs --arg name "Staging smoke $DIGEST" \
+            '[.[].workflow_runs[] | select(.display_title == $name) | .html_url][0] // empty' <<< "$runs")
+          if [[ -z "$staging" ]]; then
+            echo '::error::No successful staging smoke run found for the confirmed digest.'
+            exit 1
+          fi
+
+          image="ghcr.io/andrxco/transparentes@$DIGEST"
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          release_id=$(jq -ers --arg line "- Image: \`$image\`" \
+            '[.[][] | select(.draft == false and ((.body // "") | split("\n") | index($line) != null)) | .id]
+             | if length == 1 then .[0] else error("Expected one published Release for the digest") end' <<< "$releases")
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$release_id"
+          release_body=$(gh api "$endpoint" --jq .body)
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          record=$(printf -- '- Production promotion by @%s on %s for `%s` ([staging smoke](%s), [promotion run](%s)).' \
+            "$GITHUB_ACTOR" "$(date -u +%FT%TZ)" "$image" "$staging" "$run_url")
+          if [[ "$release_body" != *"($run_url)"* ]]; then
+            printf '%s\n\n%s\n' "$release_body" "$record" | jq -Rs '{body: .}' |
+              gh api --method PATCH "$endpoint" --input - --silent
+          fi
+          printf '%s\n' "$record" >> "$GITHUB_STEP_SUMMARY"

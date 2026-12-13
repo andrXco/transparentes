@@ -28,14 +28,19 @@ de escritura desde Actions.
 
 El host y la publicación por HTTPS se coordinan en
 [#14](https://github.com/andrXco/transparentes/issues/14). En GitHub configura
-`staging` y `production` como entornos con acceso desde `main`. En `production`,
-configura a `andrXco` como revisor requerido. El workflow manual
-**Approve a deployment image** verifica en GHCR el digest del Release y registra
-la aprobación de producción después de la revisión del entorno. Si GitHub no
-ofrece revisores requeridos para el plan y la visibilidad del repositorio, el
-workflow bloquea la promoción y la decisión queda en
-[#82](https://github.com/andrXco/transparentes/issues/82). El operador ejecuta
-Compose en el host acordado.
+`staging` y `production` como entornos con acceso desde `main`. Define la
+variable de repositorio `PRODUCTION_PROMOTERS` con el valor `andrXco`.
+
+1. Ejecuta **Verify staging image** desde `main` con el `image_digest` del
+   Release. El runner descarga el digest exacto y ejecuta el smoke en el
+   entorno `staging` de GitHub.
+2. Tras una ejecución exitosa, ejecuta **promote-production** desde `main`
+   con el mismo digest en `image_digest` y `confirm`. El workflow exige un
+   actor autorizado, comprueba la ejecución de staging y registra quién
+   promovió, cuándo y qué digest en el resumen y en las notas del Release.
+3. Tras la aprobación, el operador ejecuta Compose en el host acordado en #14.
+
+> Este mecanismo NO equivale a Required reviewers de GitHub Environments. Cualquier colaborador con permiso de escritura podría modificar el workflow o la variable en una rama; la protección real depende de la protección de `main` y de la revisión de PR. Es una medida temporal del piloto.
 
 Usa Docker Compose 2.24.4 o posterior. Crea `.env.staging` y
 `.env.production` en la raíz, con acceso restringido al operador del entorno.
