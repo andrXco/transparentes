@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     institution_credentials: list[InstitutionalCredential] = Field(default_factory=list)
     identity_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     identity_key_version: Annotated[int, Field(ge=1)] = 1
+    checkpoint_public_key: str | None = None
     suppression_threshold: int = Field(default=SUPPRESSION_THRESHOLD, ge=1)
     suppression_min_merchants: int = Field(default=SUPPRESSION_MIN_MERCHANTS, ge=5)
     duplicate_window_days: Annotated[int, Field(ge=0, le=timedelta.max.days)] = 30

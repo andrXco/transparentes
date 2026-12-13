@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from getpass import GetPassWarning, getpass
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 from warnings import catch_warnings, simplefilter
 
 from sqlalchemy import text
@@ -270,11 +270,57 @@ def verify_integrity(settings: Settings) -> int:
     return 0
 
 
+def run_checkpoint(arguments: argparse.Namespace, settings: Settings) -> int:
+    from app.adapters.outbound.checkpoint_store import LocalCheckpointStore
+    from app.application.checkpoint import CheckpointStore
+    from app.checkpoint import CheckpointError, authenticate_manifest, export_manifest, verify_checkpoint
+
+    store: CheckpointStore = LocalCheckpointStore()
+    engine = create_database_engine(settings)
+    try:
+        if arguments.checkpoint_command == "export":
+            with UnitOfWork(engine).read() as connection:
+                payload = export_manifest(connection)
+            destination = arguments.output or (
+                settings.sqlite_path.parent / "checkpoints" / f"checkpoint-{uuid4()}.json"
+            )
+            store.save(str(destination), payload)
+            print(destination)
+        else:
+            manifest = authenticate_manifest(
+                store.read(str(arguments.manifest)), store.read(str(arguments.signature)),
+                settings.checkpoint_public_key,
+            )
+            with UnitOfWork(engine).read() as connection:
+                verify_checkpoint(connection, manifest)
+            print("Firma y prefijos certificados verificados.")
+    except CheckpointError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    except FileExistsError:
+        print("El destino ya existe. Elige otro archivo para conservar el checkpoint anterior.", file=sys.stderr)
+        return 1
+    except (OSError, SQLAlchemyError):
+        print("No se pudo acceder al archivo o a la base de datos.", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    return 0
+
+
 def main(argv: Sequence[str] | None = None, settings: Settings | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     groups = parser.add_subparsers(dest="group", required=True)
     integrity = groups.add_parser("integrity", help="Integridad local de eventos")
-    integrity.add_argument("command", choices=["verify"])
+    integrity_commands = integrity.add_subparsers(dest="command", required=True)
+    integrity_commands.add_parser("verify")
+    checkpoint = integrity_commands.add_parser("checkpoint")
+    checkpoint_commands = checkpoint.add_subparsers(dest="checkpoint_command", required=True)
+    export = checkpoint_commands.add_parser("export")
+    export.add_argument("--output", type=Path)
+    verify = checkpoint_commands.add_parser("verify")
+    verify.add_argument("--manifest", required=True, type=Path)
+    verify.add_argument("--signature", required=True, type=Path)
     demo = groups.add_parser("demo", help="Herramientas del piloto local")
     commands = demo.add_subparsers(dest="command", required=True)
     seed = commands.add_parser("seed", help="Cargar los fixtures ficticios de una ciudad")
@@ -295,6 +341,8 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
 
     configuration = settings or Settings()
     if arguments.group == "integrity":
+        if arguments.command == "checkpoint":
+            return run_checkpoint(arguments, configuration)
         return verify_integrity(configuration)
     if arguments.group == "duplicates":
         return resolve_alert(configuration, arguments.support_id, arguments.alert_id, arguments.reason)
