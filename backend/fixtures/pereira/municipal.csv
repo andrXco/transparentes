@@ -1,0 +1,7 @@
+country,document_type,document_number,program_id,municipality,support_type,organization_id,system,external_id,occurred_at
+CO,CC,DEMO-PEREIRA-01,reactivacion-pereira,66001,bono,alcaldia-pereira,piloto-municipal,MUN-PEI-0001,2026-11-03T09:30:00-05:00
+CO,CC,DEMO-PEREIRA-02,reactivacion-pereira,66001,bono,alcaldia-pereira,piloto-municipal,MUN-PEI-0002,2026-11-04T10:15:00-05:00
+CO,CC,DEMO-PEREIRA-03,reactivacion-pereira,66001,bono,alcaldia-pereira,piloto-municipal,MUN-PEI-0003,2026-11-05T08:45:00-05:00
+CO,CC,DEMO-PEREIRA-04,reactivacion-pereira,66001,bono,alcaldia-pereira,piloto-municipal,MUN-PEI-0004,2026-11-05T11:00:00-05:00
+CO,CC,DEMO-PEREIRA-07,reactivacion-pereira,66001,bono,alcaldia-pereira,piloto-municipal,MUN-PEI-0005,2026-11-10T09:00:00-05:00
+CO,CC,DEMO-PEREIRA-07,reactivacion-pereira,66001,bono,alcaldia-pereira,piloto-municipal,MUN-PEI-0006,2026-11-12T15:00:00-05:00

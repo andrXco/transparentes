@@ -1,0 +1,4 @@
+municipality,period,support_type,count,merchant_count,amount_cop,published,reason
+66001,2026-11,bono,6,6,980000,true,
+66001,2026-11,capacitacion,2,2,160000,false,count_below_threshold
+66001,2026-11,insumos,5,3,300000,false,merchants_below_threshold

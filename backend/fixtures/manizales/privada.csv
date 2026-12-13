@@ -1,0 +1,3 @@
+country,document_type,document_number,program_id,municipality,support_type,organization_id,system,external_id,occurred_at
+CO,CC,DEMO-MAN-CAP-01,fondo-reactiva-manizales,17001,capacitacion,fondo-demo-manizales,crm-fondo,FON-MAN-0001,2026-11-10T14:00:00-05:00
+CO,CC,DEMO-MAN-CAP-02,fondo-reactiva-manizales,17001,capacitacion,fondo-demo-manizales,crm-fondo,FON-MAN-0002,2026-11-10T14:00:00-05:00

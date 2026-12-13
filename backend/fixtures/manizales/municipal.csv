@@ -1,0 +1,7 @@
+country,document_type,document_number,program_id,municipality,support_type,organization_id,system,external_id,occurred_at
+CO,CC,DEMO-INTERMUNICIPAL-01,reactivacion-manizales,17001,bono,alcaldia-manizales,piloto-municipal,MUN-MAN-0001,2026-11-07T09:30:00-05:00
+CO,CC,DEMO-MAN-02,reactivacion-manizales,17001,bono,alcaldia-manizales,piloto-municipal,MUN-MAN-0002,2026-11-07T09:30:00-05:00
+CO,CC,DEMO-MAN-03,reactivacion-manizales,17001,bono,alcaldia-manizales,piloto-municipal,MUN-MAN-0003,2026-11-07T09:30:00-05:00
+CO,CC,DEMO-MAN-04,reactivacion-manizales,17001,bono,alcaldia-manizales,piloto-municipal,MUN-MAN-0004,2026-11-07T09:30:00-05:00
+CO,CC,DEMO-MAN-05,reactivacion-manizales,17001,bono,alcaldia-manizales,piloto-municipal,MUN-MAN-0005,2026-11-07T09:30:00-05:00
+CO,CC,DEMO-MAN-06,reactivacion-manizales,17001,bono,alcaldia-manizales,piloto-municipal,MUN-MAN-0006,2026-11-07T09:30:00-05:00

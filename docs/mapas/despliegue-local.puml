@@ -1,0 +1,49 @@
+@startuml
+title Despliegue propuesto · Piloto local de Pereira (66001)
+top to bottom direction
+skinparam shadowing false
+
+node "Equipo de desarrollo · Windows" as PC {
+  node "Navegador del equipo" as Browser {
+    artifact "Swagger UI /docs\nWeb liviana cuando esté implementada" as UI
+  }
+
+  node "Entorno Python .venv" as Python {
+    node "Proceso Uvicorn\n127.0.0.1:8000" as Uvicorn {
+      artifact "FastAPI\nHTTP, casos de uso y adaptadores" as API
+    }
+    artifact "CLI local\nMigraciones, carga de demo y proyección" as CLI
+  }
+
+  folder "backend/fixtures/pereira/" as Fixtures {
+    artifact "CSV municipal y CSV privado" as CSV
+  }
+
+  folder "backend/snapshots/territorios/" as Snapshots {
+    artifact "Indicadores oficiales\nnivel y periodo de su fuente" as Contexto
+  }
+
+  folder "backend/data/" as Data {
+    artifact "app.db\nSQLite · registro operativo" as SQLite
+    artifact "analytics.duckdb\nDuckDB · proyección agregada" as DuckDB
+  }
+
+  artifact ".env local\nConfiguración y clave HMAC" as Env
+}
+
+UI --> API : HTTP loopback
+API --> SQLite : repositorios / transacciones
+API --> DuckDB : lee agregados
+CLI --> CSV : carga sintética
+API --> Contexto : lee snapshots oficiales sin red
+CLI --> SQLite : usa los casos de uso locales
+CLI --> DuckDB : reconstruye la proyección
+API ..> Env : lee al iniciar
+CLI ..> Env : lee al ejecutar
+
+legend bottom
+  SQLite y DuckDB son archivos locales. La CLI y la API coordinan
+  el acceso a DuckDB para evitar un escritor externo concurrente.
+  El piloto usa fixtures y funciona sin servicios remotos después de instalar dependencias.
+endlegend
+@enduml

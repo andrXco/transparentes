@@ -1,0 +1,6 @@
+country,document_type,document_number,program_id,municipality,support_type,organization_id,system,external_id,occurred_at
+CO,CC,DEMO-INTERMUNICIPAL-01,reactivacion-cali,76001,bono,alcaldia-cali,piloto-municipal,MUN-CAL-0001,2026-11-03T09:30:00-05:00
+CO,CC,DEMO-CAL-02,reactivacion-cali,76001,bono,alcaldia-cali,piloto-municipal,MUN-CAL-0002,2026-11-03T09:30:00-05:00
+CO,CC,DEMO-CAL-03,reactivacion-cali,76001,bono,alcaldia-cali,piloto-municipal,MUN-CAL-0003,2026-11-03T09:30:00-05:00
+CO,CC,DEMO-CAL-04,reactivacion-cali,76001,bono,alcaldia-cali,piloto-municipal,MUN-CAL-0004,2026-11-03T09:30:00-05:00
+CO,CC,DEMO-CAL-05,reactivacion-cali,76001,bono,alcaldia-cali,piloto-municipal,MUN-CAL-0005,2026-11-03T09:30:00-05:00

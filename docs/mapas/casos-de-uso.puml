@@ -1,0 +1,37 @@
+@startuml
+title Casos de uso · Piloto y demo
+left to right direction
+skinparam shadowing false
+
+actor "Comerciante" as Comerciante
+actor "Entidad autorizada" as Entidad
+actor "Ciudadanía" as Ciudadania
+
+rectangle Transparentes {
+  usecase "Registrarse" as Registro
+  usecase "Consultar caso propio" as Consulta
+  usecase "Confirmar entrega" as Confirmar
+  usecase "Cargar registros y\nconservar procedencia" as Carga
+  usecase "Registrar entrega" as Entrega
+  usecase "Verificar posibles\nduplicidades" as Duplicados
+  usecase "Revisar alerta" as Revisar
+  usecase "Consultar tablero agregado" as Tablero
+  usecase "Reportar irregularidad" as Reporte
+}
+
+Comerciante --> Registro
+Comerciante --> Consulta
+Comerciante --> Confirmar
+Entidad --> Carga
+Entidad --> Entrega
+Entidad --> Revisar
+Ciudadania --> Tablero
+Ciudadania --> Reporte
+Entrega ..> Duplicados : <<include>>
+Revisar ..> Duplicados : <<extend>>\n[coincidencia que requiere revisión]
+
+note right of Consulta
+  Estado e historial visible
+  con autorización del titular.
+end note
+@enduml

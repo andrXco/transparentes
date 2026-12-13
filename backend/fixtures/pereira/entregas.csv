@@ -1,0 +1,14 @@
+organization_id,system,external_id,delivered_at,amount_cop,duplicate_resolution,corrected_at,corrected_amount_cop,correction_reason
+alcaldia-pereira,piloto-municipal,MUN-PEI-0001,2026-11-20T10:00:00-05:00,150000,El fondo no entregó su bono (FCD-2026-101); se entrega solo el bono municipal,,,
+alcaldia-pereira,piloto-municipal,MUN-PEI-0002,2026-11-20T10:30:00-05:00,150000,,,,
+alcaldia-pereira,piloto-municipal,MUN-PEI-0003,2026-11-20T11:00:00-05:00,150000,,2026-11-24T09:00:00-05:00,180000,Monto de la convocatoria mal digitado en la entrega
+alcaldia-pereira,piloto-municipal,MUN-PEI-0004,2026-11-21T09:00:00-05:00,150000,,,,
+alcaldia-pereira,piloto-municipal,MUN-PEI-0005,2026-11-21T09:30:00-05:00,150000,Registro repetido por el mismo operador; se entrega MUN-PEI-0005 y MUN-PEI-0006 queda sin entregar,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-103,2026-11-23T14:00:00-05:00,200000,,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-102,2026-11-25T09:00:00-05:00,80000,,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-105,2026-11-25T09:30:00-05:00,80000,,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-106,2026-11-27T10:00:00-05:00,60000,,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-107,2026-11-27T10:15:00-05:00,60000,,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-108,2026-11-27T10:30:00-05:00,60000,,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-109,2026-11-27T10:45:00-05:00,60000,,,,
+fondo-comercio-demo,crm-fondo,FCD-2026-110,2026-11-27T11:00:00-05:00,60000,,,,

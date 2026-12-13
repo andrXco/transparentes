@@ -1,0 +1,3 @@
+program_id,program_name,organization_id,organization_name,organization_type
+reactivacion-manizales,Reactivación de Manizales (ficticio),alcaldia-manizales,Alcaldía de Manizales (fuente simulada),public
+fondo-reactiva-manizales,Fondo Reactiva Manizales (ficticio),fondo-demo-manizales,Fondo Comercio Demo Manizales (entidad ficticia),private
