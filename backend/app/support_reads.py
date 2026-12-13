@@ -11,7 +11,9 @@ _SUMMARIES = """
            (SELECT recorded_at FROM support_event WHERE support_id = s.id
             ORDER BY sequence DESC LIMIT 1) AS updated_at,
            (SELECT COUNT(*) FROM duplicate_alert
-            WHERE support_id = s.id AND resolution IS NULL) AS open_alerts
+            WHERE support_id = s.id AND resolution IS NULL) AS open_alerts,
+           (SELECT assigned_to FROM support_assignment WHERE support_id = s.id
+            ORDER BY sequence DESC LIMIT 1) AS assigned_to
     FROM support AS s JOIN program AS p ON p.id = s.program_id
     WHERE p.organization_id = :organization_id
 """
@@ -23,6 +25,7 @@ def list_supports(
     municipality: str | None,
     status: Status | None,
     has_open_alert: bool | None,
+    assigned_to: str | None,
     limit: int,
     offset: int,
 ) -> SupportPage:
@@ -33,13 +36,15 @@ def list_supports(
                 AND (:municipality IS NULL OR s.municipality = :municipality)
                 AND (:status IS NULL OR s.status = :status)
             ) AS summary
-            WHERE :has_open_alert IS NULL OR (open_alerts > 0) = :has_open_alert
+            WHERE (:has_open_alert IS NULL OR (open_alerts > 0) = :has_open_alert)
+              AND (:assigned_to IS NULL OR assigned_to = :assigned_to)
             ORDER BY registered_at DESC, id
             LIMIT :fetch OFFSET :offset
         """),
         {
             "organization_id": organization_id, "municipality": municipality, "status": status,
-            "has_open_alert": has_open_alert, "fetch": limit + 1, "offset": offset,
+            "has_open_alert": has_open_alert, "assigned_to": assigned_to,
+            "fetch": limit + 1, "offset": offset,
         },
     ).mappings().all()
     return SupportPage(

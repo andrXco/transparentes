@@ -188,6 +188,26 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /v1/institution/officials:
+    get:
+      operationId: listInstitutionOfficials
+      summary: Listar los funcionarios de la entidad autenticada
+      description: Solo los funcionarios con credencial de la misma organización, con su etiqueta de rol opcional. No expone tokens ni datos personales.
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Funcionarios de la entidad, ordenados por actor_id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Official'}
+              example: {items: [{actor_id: pereira-revisor-1, display_name: Revisión de casos}]}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
   /v1/supports:
     get:
       operationId: listSupports
@@ -203,6 +223,10 @@ paths:
         - name: has_open_alert
           in: query
           schema: {type: boolean}
+        - name: assigned_to
+          in: query
+          description: Solo los apoyos asignados hoy a este funcionario de la misma entidad (#89)
+          schema: {$ref: '#/components/schemas/Identifier'}
         - name: limit
           in: query
           schema: {type: integer, minimum: 1, maximum: 100, default: 25}
@@ -426,6 +450,43 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
         '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{id}/assignment:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+    post:
+      operationId: assignSupport
+      summary: Asignar o desasignar un apoyo propio a un funcionario de la misma entidad
+      description: >-
+        Solo la entidad dueña del apoyo, y solo a funcionarios de su propia organización. Cada cambio queda
+        como un registro de solo inserción en support_assignment (quién asignó, a quién y cuándo);
+        assigned_to null quita la asignación vigente. Un apoyo ajeno o inexistente devuelve 404, un
+        funcionario de otra entidad o desconocido devuelve 422 y repetir la asignación vigente devuelve 409.
+        canonical_event_v1 y la cadena de hashes no cambian.
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [assigned_to]
+              properties:
+                assigned_to:
+                  oneOf:
+                    - {$ref: '#/components/schemas/Identifier'}
+                    - {type: 'null'}
+            example: {assigned_to: pereira-revisor-1}
+      responses:
+        '201':
+          description: Asignación registrada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupportAssignment'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /v1/me/supports/{case_id}:
     parameters:
       - {$ref: '#/components/parameters/CaseId'}
@@ -623,6 +684,7 @@ components:
             origin: {value: {error: {code: origin_conflict}}}
             registration: {value: {error: {code: already_registered}}}
             open_requests: {value: {error: {code: open_request_limit}}}
+            assignment: {value: {error: {code: invalid_transition}}, summary: La asignación pedida ya es la vigente}
     Invalid:
       description: Entrada inválida
       content:
@@ -662,6 +724,23 @@ components:
         media_type: {enum: [application/pdf, image/jpeg, image/png]}
         size_bytes: {type: integer, minimum: 1, maximum: 5242880}
         uploaded_at: {$ref: '#/components/schemas/Timestamp'}
+    Official:
+      type: object
+      required: [actor_id, display_name]
+      properties:
+        actor_id: {$ref: '#/components/schemas/Identifier'}
+        display_name: {type: [string, 'null'], minLength: 1, maxLength: 80, description: Etiqueta de rol opcional, sin datos personales}
+    SupportAssignment:
+      type: object
+      required: [support_id, assigned_to, assigned_by, assigned_at]
+      properties:
+        support_id: {$ref: '#/components/schemas/UUID'}
+        assigned_to:
+          oneOf:
+            - {$ref: '#/components/schemas/Identifier'}
+            - {type: 'null'}
+        assigned_by: {$ref: '#/components/schemas/Identifier'}
+        assigned_at: {$ref: '#/components/schemas/Timestamp'}
     UUID: {type: string, format: uuid}
     Municipality: {type: string, pattern: '^[0-9]{5}$', examples: ['66001']}
     Period: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
@@ -746,6 +825,11 @@ components:
             registered_at: {$ref: '#/components/schemas/Timestamp'}
             updated_at: {$ref: '#/components/schemas/Timestamp'}
             open_alerts: {type: integer, minimum: 0}
+            assigned_to:
+              description: Funcionario asignado hoy (#89) o null si el apoyo no tiene asignación
+              oneOf:
+                - {$ref: '#/components/schemas/Identifier'}
+                - {type: 'null'}
     SupportDetail:
       allOf:
         - {$ref: '#/components/schemas/SupportSummary'}

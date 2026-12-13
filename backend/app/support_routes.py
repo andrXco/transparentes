@@ -3,12 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from app.assignments import AssignmentInput, SupportAssignment, assign_support
 from app.config import InstitutionalCredential
 from app.duplicates import AlertResolutionInput, DuplicateCheck, DuplicateReview
 from app.errors import ApiError, error_responses
 from app.institution_auth import institution_actor
 from app.support_models import (
-    EventInput, InstitutionEvent, Municipality, Status, Support, SupportDetail, SupportInput, SupportPage,
+    EventInput, Identifier, InstitutionEvent, Municipality, Status, Support, SupportDetail, SupportInput, SupportPage,
 )
 from app.support_reads import list_supports, read_support
 from app.supports import append_event, create_support, support_for_institution
@@ -25,19 +26,20 @@ def list_institutional_supports(
     municipality: Municipality | None = None,
     status: Status | None = None,
     has_open_alert: bool | None = None,
+    assigned_to: Identifier | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     offset: Annotated[int, Query(ge=0, le=9_007_199_254_740_991)] = 0,
 ) -> SupportPage:
     with UnitOfWork(request.app.state.engine).read() as connection:
         return list_supports(
-            connection, actor.organization_id, municipality, status, has_open_alert, limit, offset,
+            connection, actor.organization_id, municipality, status, has_open_alert, assigned_to,
+            limit, offset,
         )
 
 
 @router.get(
     "/{id}",
     operation_id="getSupport",
-    response_model_exclude_none=True,
     responses=error_responses(401, 404, 422),
 )
 def get_institutional_support(id: UUID, actor: Actor, request: Request) -> SupportDetail:
@@ -54,6 +56,17 @@ def get_institutional_support(id: UUID, actor: Actor, request: Request) -> Suppo
 def create(data: SupportInput, actor: Actor, request: Request) -> Support:
     with UnitOfWork(request.app.state.engine).write() as connection:
         return create_support(connection, actor, data)
+
+
+@router.post(
+    "/{id}/assignment",
+    operation_id="assignSupport",
+    status_code=201,
+    responses=error_responses(401, 404, 409, 422),
+)
+def assign(id: UUID, data: AssignmentInput, actor: Actor, request: Request) -> SupportAssignment:
+    with UnitOfWork(request.app.state.engine).write() as connection:
+        return assign_support(connection, request.app.state.settings, actor, str(id), data)
 
 
 @router.post(

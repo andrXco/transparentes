@@ -49,7 +49,7 @@ def test_institutional_support_list_and_detail(pilot):
         assert summary["open_alerts"] == 1
         assert set(summary) == {
             "id", "case_id", "program_id", "municipality", "support_type", "status",
-            "registered_at", "updated_at", "open_alerts",
+            "registered_at", "updated_at", "open_alerts", "assigned_to",
         }
         for name, value in (("municipality", "76001"), ("status", "registered"), ("has_open_alert", False)):
             response = client.get(base, headers=MUNICIPAL, params={**filters, name: value})

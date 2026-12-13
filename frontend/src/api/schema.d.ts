@@ -130,6 +130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/institution/officials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar los funcionarios de la entidad autenticada
+         * @description Solo los funcionarios con credencial de la misma organización, con su etiqueta de rol opcional. No expone tokens ni datos personales.
+         */
+        get: operations["listInstitutionOfficials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/supports": {
         parameters: {
             query?: never;
@@ -275,6 +295,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/supports/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Asignar o desasignar un apoyo propio a un funcionario de la misma entidad
+         * @description Solo la entidad dueña del apoyo, y solo a funcionarios de su propia organización. Cada cambio queda como un registro de solo inserción en support_assignment (quién asignó, a quién y cuándo); assigned_to null quita la asignación vigente. Un apoyo ajeno o inexistente devuelve 404, un funcionario de otra entidad o desconocido devuelve 422 y repetir la asignación vigente devuelve 409. canonical_event_v1 y la cadena de hashes no cambian.
+         */
+        post: operations["assignSupport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/supports/{case_id}": {
         parameters: {
             query?: never;
@@ -389,6 +431,17 @@ export interface components {
             size_bytes: number;
             uploaded_at: components["schemas"]["Timestamp"];
         };
+        Official: {
+            actor_id: components["schemas"]["Identifier"];
+            /** @description Etiqueta de rol opcional */
+            display_name: string | null;
+        };
+        SupportAssignment: {
+            support_id: components["schemas"]["UUID"];
+            assigned_to: components["schemas"]["Identifier"] | null;
+            assigned_by: components["schemas"]["Identifier"];
+            assigned_at: components["schemas"]["Timestamp"];
+        };
         /** Format: uuid */
         UUID: string;
         /** @example 66001 */
@@ -465,6 +518,8 @@ export interface components {
             registered_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
             open_alerts: number;
+            /** @description Funcionario asignado hoy (#89) o null si el apoyo no tiene asignación */
+            assigned_to?: components["schemas"]["Identifier"] | null;
         };
         SupportDetail: components["schemas"]["SupportSummary"] & {
             events: (components["schemas"]["VisibleEvent"] & {
@@ -966,12 +1021,47 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    listInstitutionOfficials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Funcionarios de la entidad, ordenados por actor_id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "actor_id": "pereira-revisor-1",
+                     *           "display_name": "Revisión de casos"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        items: components["schemas"]["Official"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
     listSupports: {
         parameters: {
             query?: {
                 municipality?: components["schemas"]["Municipality"];
                 status?: "registered" | "under_review" | "approved" | "delivered" | "rejected";
                 has_open_alert?: boolean;
+                /** @description Solo los apoyos asignados hoy a este funcionario de la misma entidad (#89) */
+                assigned_to?: components["schemas"]["Identifier"];
                 limit?: number;
                 offset?: number;
             };
@@ -1265,6 +1355,43 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Invalid"];
             503: components["responses"]["Unavailable"];
+        };
+    };
+    assignSupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "assigned_to": "pereira-revisor-1"
+                 *     }
+                 */
+                "application/json": {
+                    assigned_to: components["schemas"]["Identifier"] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Asignación registrada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAssignment"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
         };
     };
     getOwnSupport: {

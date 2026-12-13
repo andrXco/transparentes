@@ -2,7 +2,7 @@ import re
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, model_serializer
 
 Identifier = Annotated[str, Field(min_length=1, max_length=64)]
 Municipality = Annotated[str, Field(pattern=r"^[0-9]{5}$")]
@@ -90,6 +90,7 @@ class SupportSummary(Support):
     registered_at: AwareDatetime
     updated_at: AwareDatetime
     open_alerts: Annotated[int, Field(ge=0)]
+    assigned_to: Identifier | None
 
 
 class SupportPage(BaseModel):
@@ -101,6 +102,11 @@ class SupportHistoryEvent(VisibleEvent):
     id: UUID
     corrects_event_id: UUID | None = None
     reason: str | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_absent_fields(self, handler):
+        # Events omit absent optional fields, while the case keeps assigned_to: null (#89).
+        return {name: value for name, value in handler(self).items() if value is not None}
 
 
 class SupportReadAlert(BaseModel):
