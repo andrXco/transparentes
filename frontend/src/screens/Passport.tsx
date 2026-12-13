@@ -1,10 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type Schemas } from "../api/client";
-import { readCredential, saveCredential } from "../api/session";
+import { clearSession, readCredential, saveCredential } from "../api/session";
 import { Icon, Button, Field, PublicHeader, PageHeading } from "../components/ui";
 import type { Page } from "../navigation";
 
 export const caseKey = "traza.merchant-case";
+export function signOutMerchant(go: (page: Page) => void) {
+  clearSession();
+  sessionStorage.removeItem(caseKey);
+  go("home");
+}
+
 const casePattern = "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}";
 
 export function demoIdentity(form: FormData): Schemas["Identity"] {
@@ -291,6 +297,11 @@ export default function Passport({ go }: { go: (page: Page) => void }) {
             title="Antes de consultar"
             description="Usa la referencia de tu caso y un documento ficticio del piloto."
           />
+          {readCredential("merchant") && !loading && !pending && (
+            <Button variant="secondary" onClick={() => signOutMerchant(go)}>
+              Cerrar sesión
+            </Button>
+          )}
           {loading ? (
             <p role="status">Cargando el historial…</p>
           ) : (
@@ -389,6 +400,16 @@ export default function Passport({ go }: { go: (page: Page) => void }) {
           description="Consulta el avance, revisa el acta y confirma la recepción."
         />
         {issuedCredential && <IssuedCredential value={issuedCredential} />}
+        <div className="button-row">
+          <button
+            type="button"
+            className="app-button app-button-secondary"
+            onClick={() => signOutMerchant(go)}
+            disabled={pending}
+          >
+            Cerrar sesión
+          </button>
+        </div>
         {confirmation && (
           <div className="inline-success" role="status">
             <Icon name="check" /> Recepción confirmada.

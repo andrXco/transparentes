@@ -2,7 +2,13 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
 import { saveCredential } from "../api/session";
 import { Icon, Button, Field, Notice, PublicHeader, PageHeading } from "../components/ui";
-import { caseKey, demoIdentity, DemoDocumentInput, DocumentTypeFields } from "./Passport";
+import {
+  caseKey,
+  demoIdentity,
+  DemoDocumentInput,
+  DocumentTypeFields,
+  signOutMerchant,
+} from "./Passport";
 import type { Page } from "../navigation";
 
 export default function Request({ go }: { go: (page: Page) => void }) {
@@ -82,6 +88,11 @@ export default function Request({ go }: { go: (page: Page) => void }) {
               </>
             )}
             <div className="button-row">
+              {credential && (
+                <Button variant="secondary" onClick={() => signOutMerchant(go)}>
+                  Cerrar sesión
+                </Button>
+              )}
               <Button variant="secondary" onClick={() => go("home")}>
                 Volver al inicio
               </Button>
