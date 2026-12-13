@@ -10,13 +10,17 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import Settings
 from app.database import create_database_engine
 from app.errors import ApiError, error_responses, install_error_handlers
+from app.support_routes import router as support_router
+from app.supports import DeliveryReview
 
 
 class Health(BaseModel):
     status: Literal["ok"]
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, delivery_review: DeliveryReview | None = None
+) -> FastAPI:
     configuration = settings or Settings()
 
     @asynccontextmanager
@@ -29,7 +33,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = FastAPI(title="Transparentes", version="0.1.0", lifespan=lifespan)
 
+    api.state.settings = configuration
+    api.state.delivery_review = delivery_review
     install_error_handlers(api)
+    api.include_router(support_router)
 
     @api.get("/health", operation_id="getHealth", responses=error_responses(503))
     def health(request: Request) -> Health:
