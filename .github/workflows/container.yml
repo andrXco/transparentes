@@ -1,0 +1,134 @@
+name: Container CI and publication
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  IMAGE: ghcr.io/andrxco/transparentes
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Validate version tag
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          [[ "$TAG" =~ $version ]]
+          git merge-base --is-ancestor HEAD origin/main
+
+      - name: Build integrated image
+        run: docker compose build
+
+      - name: Start container and wait for health
+        run: docker compose up --detach --no-build --wait --wait-timeout 90
+
+      - name: Initialize the public summary
+        run: docker compose exec -T api python -m app.cli analytics refresh
+
+      - name: Check the public endpoints
+        run: bash scripts/smoke-container.sh http://127.0.0.1:8000
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Remove smoke test data
+        if: always()
+        run: docker compose down --volumes
+
+  publish:
+    if: github.event_name == 'push' && github.repository == 'andrXco/transparentes'
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image and set publication tags
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          docker build --build-context frontend=./frontend \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" ./backend
+          if [[ "$REF_TYPE" == tag ]]; then
+            version=${REF_NAME#v}
+            echo "CHANNEL=${version/+/_}" >> "$GITHUB_ENV"
+          else
+            echo 'CHANNEL=edge' >> "$GITHUB_ENV"
+          fi
+
+      - name: Push to GHCR
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:$CHANNEL"
+          docker push "$IMAGE:$CHANNEL"
+          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$CHANNEL" |
+            awk -v prefix="$IMAGE@" 'index($0, prefix) == 1 && !found {
+              print substr($0, length(prefix) + 1)
+              found = 1
+            }')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body |
+              grep -F -x -- "- Image: \`$IMAGE@$DIGEST\`"
+            exit
+          fi
+          cat > "$RUNNER_TEMP/release.md" <<EOF
+          - Image: \`$IMAGE@$DIGEST\`
+          - D12 delivery checkpoint: see [delivery tracking](https://github.com/$GITHUB_REPOSITORY/issues/14) and [custody evidence](https://github.com/$GITHUB_REPOSITORY/issues/58).
+          EOF
+          args=()
+          [[ "${TAG%%+*}" != *-* ]] || args+=(--prerelease)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --generate-notes --notes-file "$RUNNER_TEMP/release.md" "${args[@]}"
