@@ -22,3 +22,7 @@ La implementación comienza con la base de datos de Pereira en Firebase. La demo
 | Consultar y renderizar las fuentes PlantUML | [Mapas y diagramas](docs/mapas/README.md) |
 
 El [índice de documentación](docs/README.md) indica dónde actualizar cada tema cuando cambie el diseño.
+
+## Colaboración
+
+Consulta las [instrucciones del repositorio](AGENTS.md) para verificar tu cuenta de GitHub CLI, aplicar Conventional Commits y coordinar las decisiones del equipo en las pull requests.
