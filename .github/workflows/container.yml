@@ -45,6 +45,9 @@ jobs:
       - name: Start container and wait for health
         run: docker compose up --detach --no-build --wait --wait-timeout 90
 
+      - name: Initialize the public summary
+        run: docker compose exec -T api python -m app.cli analytics refresh
+
       - name: Check the public endpoints
         run: bash scripts/smoke-container.sh http://127.0.0.1:8000
 
