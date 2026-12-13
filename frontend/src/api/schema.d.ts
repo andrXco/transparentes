@@ -185,6 +185,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/supports/{id}/duplicate-alerts/{alert_id}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                alert_id: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolver una alerta de posible duplicidad del caso autorizado (D1)
+         * @description Registra la decisión de la entidad titular con su motivo, quién resolvió y cuándo, igual que el comando institucional. La alerta es auxiliar: no decide elegibilidad ni fraude. Una alerta ajena o inexistente devuelve 404 y una alerta ya resuelta devuelve 409.
+         */
+        post: operations["resolveDuplicateAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/supports/{case_id}": {
         parameters: {
             query?: never;
@@ -961,6 +984,66 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    resolveDuplicateAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                alert_id: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Apoyo compatible verificado con la entidad privada"
+                 *     }
+                 */
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Estado de duplicidad del caso tras registrar la resolución */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": "clear",
+                     *       "alerts": [
+                     *         {
+                     *           "alert_id": "7d2f0c3e-5b8a-4e1f-9c6d-2a4b8e0f1c3d",
+                     *           "reason_code": "possible_duplicate",
+                     *           "status": "resolved"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        /** @enum {unknown} */
+                        status: "clear" | "review_required";
+                        alerts: {
+                            alert_id: components["schemas"]["UUID"];
+                            reason_code: string;
+                            /** @enum {unknown} */
+                            status: "pending" | "resolved";
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Unavailable"];
         };
     };
     getOwnSupport: {

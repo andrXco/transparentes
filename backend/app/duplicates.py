@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
@@ -17,6 +17,14 @@ class DuplicateAlert(BaseModel):
     alert_id: UUID
     reason_code: str
     status: Literal["pending", "resolved"]
+
+
+class AlertResolutionInput(BaseModel):
+    """Same decision as the institutional CLI: a written reason, never an eligibility verdict."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class DuplicateCheck(BaseModel):
@@ -111,6 +119,14 @@ class DuplicateReview:
         ]
         status = "review_required" if any(alert.status == "pending" for alert in alerts) else "clear"
         return DuplicateCheck(status=status, alerts=alerts)
+
+    def alert_resolved(self, connection: Connection, support_id: str, alert_id: str) -> bool | None:
+        """Return whether the support's alert is resolved, or None when it is not this support's alert."""
+        row = connection.execute(
+            text("SELECT resolution IS NOT NULL FROM duplicate_alert WHERE id = :alert_id AND support_id = :support_id"),
+            {"alert_id": alert_id, "support_id": support_id},
+        ).first()
+        return None if row is None else bool(row[0])
 
     def resolve(
         self, connection: Connection, support_id: str, alert_id: str, actor_id: str, reason: str
