@@ -2,13 +2,13 @@
 
 [Índice de documentación](../README.md) · [Requisitos](../producto/REQUISITOS.md) · [Recorrido visual](../mapas/recorrido-apoyo.puml) · [Fase inicial de Pereira](LOCAL.md)
 
-El desarrollo comienza con la base de datos de Pereira en Firebase y termina con la integración de WhatsApp. Las fases intermedias proponen cómo completar el recorrido del apoyo y el alcance de tres ciudades que pide el reto.
+El desarrollo comienza con un entorno común en Docker Compose y el piloto relacional de Pereira en SQLite. WhatsApp se integra en la última fase. Las fases intermedias proponen cómo completar el recorrido del apoyo y el alcance de tres ciudades que pide el reto.
 
 ## Secuencia de implementación
 
 | Fase | Resultado verificable |
 | --- | --- |
-| 1. Base de datos de Pereira en Firebase | Se cargan y consultan registros ficticios de apoyos de Pereira con su procedencia identificada. [Fase inicial](LOCAL.md) |
+| 1. Entorno común y base relacional de Pereira | Docker Compose inicia la API y aplica las migraciones. El piloto carga registros ficticios de Pereira con procedencia identificada. [Arranque local](LOCAL.md) |
 | 2. Flujo de apoyos en Pereira | Un caso de prueba pasa por registro, revisión de posibles duplicidades, entrega e historial. El comerciante puede consultar su estado por el canal inicial. |
 | 3. Cruce entre tres ciudades | Se incorporan las fuentes simuladas de Cali y Manizales y se comprueba una posible duplicidad entre ciudades. |
 | 4. Tablero público y demo | Se publican las entregas agregadas y se identifica el contexto de datos.gov.co y DANE. Se incluye el reporte ciudadano si hay tiempo. |
@@ -16,7 +16,8 @@ El desarrollo comienza con la base de datos de Pereira en Firebase y termina con
 
 ## Verificación pendiente
 
-- [ ] Cargar y consultar en Firebase datos ficticios de Pereira con municipio y fuente identificados.
+- [ ] Arrancar desde una copia limpia con Docker Compose y comprobar que el volumen conserva los datos al recrear el contenedor.
+- [ ] Cargar y consultar en SQLite datos ficticios de Pereira con municipio y fuente identificados.
 - [ ] Importar dos fuentes de Pereira y los registros de Cali y Manizales con el mismo esquema.
 - [ ] Reintentar un lote y verificar que los eventos permanecen únicos. Provocar una falla transaccional y comprobar el rollback.
 - [ ] Confirmar la coincidencia intermunicipal y revisar un apoyo legítimamente compatible.
