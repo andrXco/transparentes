@@ -36,7 +36,7 @@ Columna **Estado:** ✅ implementada en `main` (verificada en el código, no sol
 | 09, 10 | Revisión y entrega | Estado de integridad | `GET /v1/integrity` | Entidad | RF05 | 🔧 #69 |
 | 10 | Registro de entrega | Entrega, corrección o resultado | `POST /v1/supports/{id}/events` | Entidad dueña | RF05 | ✅ |
 
-**Infraestructura común:** el servicio estático de FastAPI, la CSP, el API Client tipado generado desde `openapi.yaml` y la sesión en `sessionStorage` son la issue #70.
+**Infraestructura común:** el servicio estático de FastAPI, la CSP, el API Client tipado generado desde `openapi.yaml` y la sesión en `sessionStorage` son la issue #70. Estado: el montaje en el mismo origen, la CSP, el cliente tipado (`frontend/src/api/`) y la sesión en `sessionStorage` están implementados. La pantalla 07 guarda la credencial sin valor precargado, y su validación contra la API queda en #65.
 
 ## Elementos del prototipo sin respaldo en el backend
 

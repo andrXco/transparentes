@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     territory_snapshot_path: Path = Path("snapshots/territorios/indicadores.csv")
     croma_api_key: Annotated[SecretStr, Field(min_length=16)] | None = None
     socrata_app_token: SecretStr | None = None
+    frontend_dist_path: Path = Path("../frontend/dist")
 
     @field_validator("institution_credentials")
     @classmethod
@@ -67,3 +68,7 @@ class Settings(BaseSettings):
     @property
     def territory_snapshot_file(self) -> Path:
         return (BACKEND_DIR / self.territory_snapshot_path).resolve()
+
+    @property
+    def frontend_dist(self) -> Path:
+        return (BACKEND_DIR / self.frontend_dist_path).resolve()

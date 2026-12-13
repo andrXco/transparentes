@@ -70,3 +70,11 @@ usa el endpoint existente.
 Se pueden configurar `TRANSPARENTES_CLAIM_CODE_TTL_SECONDS`,
 `TRANSPARENTES_CLAIM_ATTEMPT_LIMIT` y `TRANSPARENTES_CLAIM_ATTEMPT_WINDOW_SECONDS`.
 El límite por defecto es de cinco fallos por ventana de 15 minutos.
+
+## Frontend en el mismo origen
+
+FastAPI sirve el bundle de React compilado en `frontend/dist` (en la imagen, `TRANSPARENTES_FRONTEND_DIST_PATH=/app/frontend-dist`). Las rutas que no son archivos del bundle devuelven `index.html`, salvo las de la API (`/v1`, `/health`, `/openapi.json`, `/docs` y `/redoc`), que responden `404 not_found` con el formato de error del contrato. Esa ruta de respaldo no forma parte del contrato OpenAPI. Sin bundle compilado, el servicio funciona solo como API.
+
+Todas las respuestas incluyen `Content-Security-Policy` estricta (`default-src 'self'`, scripts y estilos solo del mismo origen, sin `unsafe-inline` ni `unsafe-eval`, `connect-src 'self'` y `frame-ancestors 'none'`), además de `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y `X-Frame-Options: DENY`. `/docs` y `/redoc` no reciben la CSP, porque Swagger UI y ReDoc cargan sus recursos desde un CDN. Las fuentes del frontend se empaquetan en el bundle.
+
+El cliente de `frontend/src/api/` usa tipos generados desde `openapi.yaml` (`pnpm gen:api`); la CI falla si quedan desactualizados. Guarda la credencial institucional y la del titular en `sessionStorage` y las borra al cerrar sesión. No contiene reglas de negocio.
