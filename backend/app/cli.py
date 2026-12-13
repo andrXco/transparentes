@@ -30,7 +30,7 @@ from app.supports import append_event, support_for_institution
 from app.unit_of_work import UnitOfWork
 
 FIXTURES_DIR = BACKEND_DIR / "fixtures"
-CITIES = {"66001": "pereira"}
+CITIES = {"66001": "pereira", "76001": "cali", "17001": "manizales"}
 CATALOG = "programas.csv"
 SOURCES = ("municipal.csv", "privada.csv")
 DELIVERIES = "entregas.csv"
@@ -58,8 +58,13 @@ def import_row(row: dict[str, str]) -> dict:
     return nested
 
 
-def seed_catalog(engine: Engine, rows: list[dict[str, str]]) -> None:
+def seed_catalog(engine: Engine, rows: list[dict[str, str]], *, city: str | None = None) -> None:
     with UnitOfWork(engine).write() as connection:
+        if city is not None:
+            connection.execute(
+                text("INSERT OR IGNORE INTO municipality (divipola, name) VALUES (:divipola, :name)"),
+                {"divipola": city, "name": CITIES[city].title()},
+            )
         for row in rows:
             connection.execute(
                 text("INSERT OR IGNORE INTO organization (id, name, type) VALUES (:organization_id, :organization_name, :organization_type)"),
@@ -187,7 +192,7 @@ def seed_city(city: str, settings: Settings) -> tuple[list[str], bool]:
     directory = FIXTURES_DIR / CITIES[city]
     engine = create_database_engine(settings)
     try:
-        seed_catalog(engine, read_csv(directory / CATALOG))
+        seed_catalog(engine, read_csv(directory / CATALOG), city=city)
         report, retry = [], False
         imported_ids = set()
         for name in SOURCES:
