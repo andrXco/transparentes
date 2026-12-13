@@ -14,7 +14,8 @@ from app.adapters.outbound.providers.socrata import SocrataOpenDataProvider
 from app.application.ports import IndicatorRecord, ProviderError
 from app.application.territory import territory_context
 from tests.test_territory_providers import (
-    LABOUR_MARKET, MUNICIPAL_IPM, RUES_UPDATED_AT, SNAPSHOT, FakeTransport,
+    LABOUR_MARKET, RECORDED_GEIH, RUES_UPDATED_AT, SNAPSHOT, FakeTransport,
+    PagedTransport, geih_pages,
 )
 
 DANE = "DANE vía Croma"
@@ -69,15 +70,16 @@ def test_pereira_offline(monkeypatch):
         pytest.fail("Unexpected network connection in offline provider contract")
 
     monkeypatch.setattr("socket.socket.connect", refuse)
+    newest, older = RECORDED_GEIH["results"]
+    geih = PagedTransport(geih_pages([newest], [older]))
     transport = FakeTransport({
-        "/labour-market/": (200, LABOUR_MARKET),
-        "/municipal-ipm/": (200, MUNICIPAL_IPM),
         "/api/views/": (200, {"rowsUpdatedAt": RUES_UPDATED_AT}),
         "/resource/": (200, [{"count": "29118"}]),
     })
     replay = territory_context(
-        "66001", CromaTerritoryProvider(SecretStr(""), transport), SocrataOpenDataProvider(transport)
+        "66001", CromaTerritoryProvider(SecretStr(""), geih), SocrataOpenDataProvider(transport)
     )
+    assert [body["page"] for body in geih.bodies] == [1, 2]
     snapshot = territory_context(
         "66001", SnapshotProvider(SNAPSHOT, DANE), SnapshotProvider(SNAPSHOT, RUES)
     )
@@ -89,6 +91,20 @@ def test_pereira_offline(monkeypatch):
     assert [r.model_dump(exclude={"fetched_at"}) for r in replay] == [
         r.model_dump(exclude={"fetched_at"}) for r in snapshot
     ]
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    ({"as_of": "2026-12-08T00:00:00Z"}, "changed its cutoff"),
+    ({"total": 3}, "returned 2 of 3 rows"),
+    ({"page": 1}, "returned page 1 instead of 2"),
+])
+def test_geih_rejects_inconsistent_second_page(change, message):
+    newest, older = RECORDED_GEIH["results"]
+    pages = geih_pages([newest], [older])
+    pages[1].update(change)
+    adapter = CromaTerritoryProvider(SecretStr(""), PagedTransport(pages))
+    with pytest.raises(ProviderError, match=message):
+        adapter.indicators("66001")
 
 
 @pytest.mark.parametrize("provider", ["Croma", "Socrata"])
