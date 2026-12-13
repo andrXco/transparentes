@@ -3,7 +3,7 @@ import { api, type Schemas } from "../api/client";
 import { readCredential } from "../api/session";
 import { Icon, Button, Field, Notice, PublicHeader, PageHeading } from "../components/ui";
 import type { Page } from "../navigation";
-import { institutionalError, uuidPattern } from "./Review";
+import { getSelectedInstitutionalSupport, institutionalError, uuidPattern } from "./Review";
 
 type DeliveryType = Extract<Schemas["EventInput"]["type"], "delivered" | "corrected" | "recovery_reported">;
 const labels: Record<DeliveryType, string> = {
@@ -13,7 +13,7 @@ const labels: Record<DeliveryType, string> = {
 };
 
 export default function Delivery({ go }: { go: (page: Page) => void }) {
-  const [id, setId] = useState("");
+  const [id, setId] = useState(getSelectedInstitutionalSupport);
   const [type, setType] = useState<DeliveryType>("delivered");
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState<Schemas["InstitutionEvent"]>();
