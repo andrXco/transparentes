@@ -23,11 +23,13 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     TRANSPARENTES_DATABASE_PATH=/var/lib/transparentes/sqlite/transparentes.sqlite3 \
+    TRANSPARENTES_EVIDENCE_PATH=/var/lib/transparentes/evidence \
     TRANSPARENTES_FRONTEND_DIST_PATH=/app/frontend-dist
 
 RUN groupadd --gid 10001 transparentes \
     && useradd --uid 10001 --gid 10001 --no-create-home transparentes \
-    && install -d -o 10001 -g 10001 /var/lib/transparentes/sqlite
+    && install -d -o 10001 -g 10001 /var/lib/transparentes/sqlite \
+    && install -d -o 10001 -g 10001 -m 0750 /var/lib/transparentes/evidence
 
 COPY --from=dependencies /app/.venv .venv
 COPY --from=frontend-build /frontend/dist frontend-dist

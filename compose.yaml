@@ -9,6 +9,7 @@ services:
         required: false
     environment:
       TRANSPARENTES_DATABASE_PATH: /var/lib/transparentes/sqlite/transparentes.sqlite3
+      TRANSPARENTES_EVIDENCE_PATH: /var/lib/transparentes/evidence
     ports:
       - "127.0.0.1:${TRANSPARENTES_PORT:-8000}:8000"
     volumes:

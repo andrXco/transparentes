@@ -113,3 +113,13 @@ registro y las alertas direccionales del apoyo. Una alerta pendiente suma a
 `open_alerts`. La contraparte se describe por municipio y programa. Las fechas
 `registered_at` y `updated_at` corresponden al primer y último evento registrados.
 Para IDs inexistentes o de otra organización, la respuesta es 404.
+
+## Evidencia de entregas
+
+`POST /v1/supports/{id}/events/{event_id}/evidence` recibe un archivo multipart (`file`) de la entidad dueña del apoyo, solo en eventos `delivered` o `corrected`; en otro tipo de evento responde `409 invalid_transition`. El tipo se decide por la firma del archivo (`%PDF-`, JPEG o PNG) y nunca por el `Content-Type` o el nombre: un archivo con otra firma, o vacío, responde `422 invalid_request`. El máximo es 5 MB (5 242 880 bytes); por encima responde `413 invalid_request`. La respuesta incluye `evidence_id`, `sha256`, `media_type`, `size_bytes` y `uploaded_at`. Subir otra vez el mismo archivo al mismo evento devuelve el registro existente.
+
+El archivo se guarda en `TRANSPARENTES_EVIDENCE_PATH` (en la imagen, `/var/lib/transparentes/evidence`, dentro del volumen persistente) con su `sha256` como nombre, de forma atómica y fuera de SQLite. La tabla `delivery_evidence` lo enlaza con el evento. `canonical_event_v1` y la cadena de hashes no cambian: la evidencia respalda una entrega, pero no forma parte de su historial firmado.
+
+`GET /v1/supports/{id}/events/{event_id}/evidence/{evidence_id}` entrega el archivo solo a la entidad dueña, con `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` y `Cache-Control: no-store`. Antes de servirlo recalcula el SHA-256; si el archivo falta o no coincide, responde `503 unavailable` y no lo entrega. Otra entidad recibe `404 not_found`, igual que con cualquier apoyo ajeno.
+
+El titular ve en `GET /v1/me/supports/{case_id}` (y en `lookup`) `evidence_count` y `evidence_sha256`, nunca los archivos ni sus identificadores.

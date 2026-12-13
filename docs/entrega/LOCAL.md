@@ -32,6 +32,14 @@ docker compose down
 
 `docker compose down` detiene el entorno y conserva el volumen. Usa `docker compose up --build --wait` después de actualizar la rama para reconstruir la imagen y aplicar nuevas migraciones.
 
+Las evidencias de entrega (#88) se guardan en el mismo volumen, en `/var/lib/transparentes/evidence` (`TRANSPARENTES_EVIDENCE_PATH`). Un volumen creado antes de #88 no tiene ese directorio, y el servicio, que corre como usuario sin privilegios, no puede crearlo: la subida responde `503 unavailable`. Créalo una sola vez:
+
+```sh
+docker compose run --rm --no-deps -u 0 --cap-add CHOWN --cap-add FOWNER --entrypoint install api -d -o 10001 -g 10001 -m 0750 /var/lib/transparentes/evidence
+```
+
+Un volumen nuevo ya lo trae creado desde la imagen.
+
 La migración inicial crea las tablas de municipios, entidades, programas e identidad seudónima, y registra el código DIVIPOLA de Pereira.
 
 ## Cargar los fixtures de Pereira
