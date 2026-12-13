@@ -233,10 +233,10 @@ def test_seed_reconciles_before_and_after_delivery(settings, monkeypatch):
     assert main(["demo", "seed", "--city", "66001"], settings) == 0
     assert main(["analytics", "refresh"], settings) == 0
     with connect(settings.sqlite_path) as db:
-        assert db.execute("SELECT count(*) FROM merchant").fetchone() == (5,)
-        assert db.execute("SELECT count(*) FROM support").fetchone() == (7,)
+        assert db.execute("SELECT count(*) FROM merchant").fetchone() == (10,)
+        assert db.execute("SELECT count(*) FROM support").fetchone() == (15,)
         assert db.execute("SELECT count(*) FROM public_summary_cell").fetchone() == (0,)
-        # Exercise a correction on one seeded case while six others remain pending.
+        # Exercise a correction on one seeded case while fourteen others remain pending.
         support, source = db.execute("SELECT support_id, id FROM source_record LIMIT 1").fetchone()
         db.execute("UPDATE support SET status='delivered' WHERE id=?", (support,))
         delivery = str(uuid4())

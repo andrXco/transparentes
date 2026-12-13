@@ -65,13 +65,13 @@ def test_pereira_sources_match_expected_results_and_counts(settings):
             results = import_rows(engine, actor_for(settings, organizations[name]), source(name), settings)
             assert [result.status for result in results.rows] == first[name]
             support_ids[name] = [result.support_id for result in results.rows]
-        assert counts(settings) == {"merchant": 5, "support": 7, "source_record": 7, "support_event": 7}
+        assert counts(settings) == {"merchant": 10, "support": 15, "source_record": 15, "support_event": 15}
 
         for name in SOURCES:
             results = import_rows(engine, actor_for(settings, organizations[name]), source(name), settings)
             assert [result.status for result in results.rows] == repeat[name]
             assert [result.support_id for result in results.rows] == support_ids[name]
-        assert counts(settings) == {"merchant": 5, "support": 7, "source_record": 7, "support_event": 7}
+        assert counts(settings) == {"merchant": 10, "support": 15, "source_record": 15, "support_event": 15}
     finally:
         engine.dispose()
 
@@ -88,15 +88,17 @@ def test_pereira_sources_match_expected_results_and_counts(settings):
 def test_seed_command_is_idempotent_and_keeps_identities_out_of_output(settings, capsys):
     assert main(["demo", "seed", "--city", "66001"], settings) == 0
     first = capsys.readouterr().out
-    assert "municipal.csv: created=4" in first
-    assert "privada.csv: created=3, rejected=1" in first
+    assert "municipal.csv: created=6" in first
+    assert "privada.csv: created=9, rejected=1" in first
     assert "fila 4: rejected (invalid_request)" in first
+    assert "entregas.csv: corrected=1, delivered=12" in first
 
     assert main(["demo", "seed", "--city", "66001"], settings) == 0
     second = capsys.readouterr().out
-    assert "municipal.csv: unchanged=4" in second
-    assert "privada.csv: rejected=1, unchanged=3" in second
-    assert counts(settings) == {"merchant": 5, "support": 7, "source_record": 7, "support_event": 7}
+    assert "municipal.csv: unchanged=6" in second
+    assert "privada.csv: rejected=1, unchanged=9" in second
+    assert "entregas.csv: unchanged=13" in second
+    assert counts(settings) == {"merchant": 10, "support": 15, "source_record": 15, "support_event": 55}
     for output in (first, second):
         assert "DEMO-" not in output.upper()
         assert IDENTITY_KEY not in output
@@ -234,12 +236,13 @@ def test_failure_rolls_back_only_the_affected_row(settings, monkeypatch):
         results = import_rows(engine, actor, source("municipal.csv"), settings)
         assert [(r.status, r.error_code) for r in results.rows] == [
             ("created", None), ("retryable", "unavailable"), ("created", None), ("created", None),
+            ("created", None), ("created", None),
         ]
-        assert counts(settings) == {"merchant": 3, "support": 3, "source_record": 3, "support_event": 3}
+        assert counts(settings) == {"merchant": 4, "support": 5, "source_record": 5, "support_event": 5}
 
         monkeypatch.setattr(app.imports, "create_support", original)
         retried = import_rows(engine, actor, source("municipal.csv"), settings)
-        assert [r.status for r in retried.rows] == ["unchanged", "created", "unchanged", "unchanged"]
+        assert [r.status for r in retried.rows] == ["unchanged", "created", "unchanged", "unchanged", "unchanged", "unchanged"]
     finally:
         engine.dispose()
-    assert counts(settings) == {"merchant": 4, "support": 4, "source_record": 4, "support_event": 4}
+    assert counts(settings) == {"merchant": 5, "support": 6, "source_record": 6, "support_event": 6}

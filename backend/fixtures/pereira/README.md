@@ -7,9 +7,11 @@ Dos fuentes independientes de Pereira para probar la importación (#6), la detec
 | Archivo | Contenido |
 | --- | --- |
 | `programas.csv` | Organizaciones y programas que deben existir antes de importar. |
-| `municipal.csv` | Fuente municipal: `alcaldia-pereira`, sistema `piloto-municipal`, 4 filas. |
-| `privada.csv` | Fuente privada: `fondo-comercio-demo`, sistema `crm-fondo`, 4 filas. |
-| `resultados-esperados.csv` | Resultado esperado por fila al importar y al repetir el lote, y resultado esperado de la comprobación de duplicidad. |
+| `municipal.csv` | Fuente municipal: `alcaldia-pereira`, sistema `piloto-municipal`, 6 filas. |
+| `privada.csv` | Fuente privada: `fondo-comercio-demo`, sistema `crm-fondo`, 10 filas. |
+| `resultados-esperados.csv` | Importación inicial, reintento, comprobación de duplicidad y entrega por fila. |
+| `entregas.csv` | Trece entregas sintéticas para `demo seed --city 66001`. |
+| `celdas-esperadas.csv` | Conteos, montos y decisión de publicación por celda para noviembre de 2026. |
 
 ## Formato de las fuentes
 
@@ -22,7 +24,7 @@ Cada fila corresponde a un `ImportRow` de `POST /v1/imports`, con los objetos an
 | `document_number` | `identity.document_number` | `DEMO-` seguido de letras, números o guiones. Se recortan espacios y se normaliza a mayúsculas. |
 | `program_id` | `program_id` | Debe existir en `programas.csv` y pertenecer a la organización de la fila. |
 | `municipality` | `municipality` | Código DIVIPOLA de 5 dígitos. |
-| `support_type` | `support_type` | `bono` o `capacitacion` en este piloto. |
+| `support_type` | `support_type` | `bono`, `capacitacion` o `insumos` en estos fixtures. |
 | `organization_id`, `system`, `external_id` | `source.*` | Clave de idempotencia de origen. |
 | `occurred_at` | `occurred_at` | RFC 3339 con zona horaria. |
 
@@ -41,21 +43,19 @@ Partiendo de una base migrada con los registros de `programas.csv` y sin comerci
 
 | Paso | Resultado por fila | `merchant` | `support` | `source_record` | `support_event` |
 | --- | --- | --- | --- | --- | --- |
-| 1. Importar `municipal.csv` | 4 `created` | 4 | 4 | 4 | 4 |
-| 2. Importar `privada.csv` | 3 `created`, 1 `rejected` | 5 | 7 | 7 | 7 |
-| 3. Repetir `municipal.csv` | 4 `unchanged` | 5 | 7 | 7 | 7 |
-| 4. Repetir `privada.csv` | 3 `unchanged`, 1 `rejected` | 5 | 7 | 7 | 7 |
+| 1. Importar `municipal.csv` | 6 `created` | 5 | 6 | 6 | 6 |
+| 2. Importar `privada.csv` | 9 `created`, 1 `rejected` | 10 | 15 | 15 | 15 |
+| 3. Repetir `municipal.csv` | 6 `unchanged` | 10 | 15 | 15 | 15 |
+| 4. Repetir `privada.csv` | 9 `unchanged`, 1 `rejected` | 10 | 15 | 15 | 15 |
 
-Los conteos son totales acumulados. Cada apoyo creado tiene un único evento `registered`. El paso 2 crea solo un comerciante nuevo (`DEMO-PEREIRA-05`), porque `DEMO-PEREIRA-01` y `DEMO-PEREIRA-02` ya existen desde el paso 1. La fila rechazada no crea comerciante. Si se importa primero `privada.csv`, los totales finales son los mismos.
+Los conteos son acumulados y corresponden a la importación por lotes. Cada apoyo creado tiene un evento `registered`. La fila rechazada no crea comerciante.
 
 ## Duplicidad esperada
 
-`POST /v1/supports/{id}/duplicate-check` debe devolver `review_required` para los dos apoyos de `DEMO-PEREIRA-01` y `clear` para los demás.
+La regla D1 revisa coincidencias del mismo comerciante y tipo de apoyo dentro de la ventana inicial de 30 días, incluso dentro de una entidad. Los pares de prueba son `MUN-PEI-0001` / `FCD-2026-101` entre entidades y `MUN-PEI-0005` / `MUN-PEI-0006` dentro de la alcaldía. El archivo de entregas documenta las resoluciones para los dos apoyos municipales que se entregan.
 
-La regla está **pendiente de acordar en #7**. Estos fixtures asumen esta propuesta: es posible duplicidad cuando un mismo comerciante tiene dos apoyos del mismo `support_type`, de organizaciones distintas, con `occurred_at` separados por 30 días o menos. Un tipo distinto se considera compatible. Si el equipo acuerda otra ventana o una compatibilidad por programa, hay que revisar las fechas y los casos de este directorio.
+## Entregas y observatorio
 
-## Supuestos pendientes de confirmar
+`entregas.csv` usa la clave `organization_id`, `system`, `external_id`. Cada fila incluye `delivered_at` en RFC 3339 con zona horaria y `amount_cop` en pesos enteros. `duplicate_resolution` registra el motivo de la resolución cuando corresponde. Una corrección incluye `corrected_at`, `corrected_amount_cop` y `correction_reason`; el monto corregido reemplaza al original en la proyección.
 
-- El importador (#6) crea el comerciante cuando la identidad normalizada aún no existe y lo reutiliza en caso contrario.
-- La carga de `programas.csv` forma parte del `demo seed` de #6. Las migraciones solo registran el municipio.
-- El formato CSV aplanado se acordará con Andrés. El contrato JSON de `POST /v1/imports` no cambia.
+El segundo `demo seed` conserva las trece entregas y sus eventos. El [guion de aceptación](../../../docs/entrega/ACEPTACION.md) reproduce la carga y compara la proyección interna y el resumen público con `celdas-esperadas.csv`.
