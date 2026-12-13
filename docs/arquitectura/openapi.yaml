@@ -344,11 +344,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [category, description]
+              required: [category, description, municipality]
+              additionalProperties: false
               properties:
                 category: {type: string, minLength: 1, maxLength: 40}
                 description: {type: string, minLength: 1, maxLength: 1000}
-            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.'}
+                municipality: {type: string, enum: ['66001', '76001', '17001']}
+                case_reference: {type: [string, 'null'], minLength: 1, maxLength: 64}
+            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.', municipality: '66001'}
       responses:
         '201':
           description: Acuse del reporte
@@ -356,6 +359,33 @@ paths:
             application/json:
               schema: {type: object, required: [receipt_id], properties: {receipt_id: {$ref: '#/components/schemas/UUID'}}}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429':
+          description: Límite global de reportes alcanzado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    get:
+      operationId: listReports
+      summary: Listar reportes de los municipios habilitados para la credencial
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Reportes recibidos. Sin municipios habilitados, la lista está vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [receipt_id, category, description, municipality, case_reference, status]
+                  properties:
+                    receipt_id: {$ref: '#/components/schemas/UUID'}
+                    category: {type: string}
+                    description: {type: string}
+                    municipality: {type: string, enum: ['66001', '76001', '17001']}
+                    case_reference: {type: [string, 'null']}
+                    status: {const: received}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
   /v1/public/summary:
     get:
       operationId: getPublicSummary
