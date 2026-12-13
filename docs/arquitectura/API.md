@@ -13,7 +13,7 @@ La aplicación resuelve la identidad y el rol a partir del token `Bearer`. Para 
 | 401 | Falta la credencial, es inválida o pertenece a otro rol. |
 | 403 | La entidad autenticada carece de permiso para la acción. |
 | 404 | El recurso solicitado no existe o queda fuera del ámbito de la credencial. |
-| 409 | La identidad ya existe, la clave de origen entra en conflicto, la transición es inválida o falta resolver una posible duplicidad. |
+| 409 | La identidad ya existe, la clave de origen entra en conflicto, la transición es inválida, falta resolver una posible duplicidad o el titular alcanzó el límite de solicitudes abiertas (`open_request_limit`). |
 | 422 | El cuerpo, un parámetro o un filtro no cumple el esquema. |
 | 503 | Falta una dependencia requerida para atender la operación. |
 
@@ -48,6 +48,14 @@ El caso se abre en estado registrado y sus eventos institucionales usan la proce
 Configura `TRANSPARENTES_IDENTITY_KEY` con un secreto aleatorio de al menos 32 caracteres. `TRANSPARENTES_IDENTITY_KEY_VERSION` identifica la versión usada para las huellas. El registro y la futura importación comparten la normalización de `app.identity`. Mantén la clave y versión durante el piloto. Cambiarlas requiere migrar las identidades existentes.
 
 Registra una identidad ficticia con `POST /v1/merchants`. La entidad usa el `merchant_id` opaco al abrir el apoyo. El titular usa el código asignado al caso junto con el token de su registro en `Authorization: Bearer`. El servidor guarda una huella del token y las consultas de caso excluyen actores, procedencia interna e identificadores de identidad. La confirmación registra un evento separado y conserva el mismo resultado si se reintenta.
+
+### Caracterización mínima y solicitud ciudadana (#67)
+
+`POST /v1/merchants` acepta dos campos opcionales de lista cerrada: `municipality` (`66001`, `76001` o `17001`) y `economic_activity` (`street_vending`, `personal_services` o `artisan_production`, las opciones de la pantalla 02). Se guardan en `merchant_profile`, separados de la identidad. El esquema rechaza cualquier otro campo, de modo que no entran datos sensibles (salud, etnia, género). Un campo de enfoque diferencial requiere una decisión de @andrXco.
+
+`POST /v1/me/supports`, con la credencial del titular, crea un apoyo en estado `registered` con `municipality` y `support_type` (`bono`, `insumos` o `capacitacion`). Devuelve el caso como `OwnSupport`, con su `case_id`. El cliente no envía programa ni entidad: el servidor toma el programa receptor de `TRANSPARENTES_CITIZEN_PROGRAMS` (JSON `{"66001": "<program_id>", ...}`) y exige que una credencial institucional de la entidad dueña de ese programa cubra el municipio en `municipalities`. Si falta la configuración o la cobertura, responde `503 unavailable`.
+
+La solicitud reutiliza el flujo ordinario: un `source_record` con `system = "canal-ciudadano"` y `external_id = case_id`, y un evento `registered` del canal `merchant` en la cadena de hashes, sin cambios en `canonical_event_v1`. La entidad receptora la ve en `GET /v1/supports`, la revisa con `duplicate-check` y la avanza con los eventos de siempre. Cada titular puede tener como máximo tres solicitudes ciudadanas abiertas (`registered` o `under_review`); la cuarta responde `409 open_request_limit`.
 
 ### Alta asistida de comerciantes importados
 

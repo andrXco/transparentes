@@ -11,9 +11,12 @@ from app.identity import SyntheticIdentity
 from app.institution_auth import institution_actor
 from app.merchant_claim import ClaimCode, ClaimRedemption, issue_code, redeem_code
 from app.merchants import (
+    CitizenSupportInput,
     MerchantRegistration,
+    MerchantRegistrationInput,
     OwnSupport,
     confirm_delivery,
+    create_own_support,
     own_support,
     private_history,
     register_merchant,
@@ -41,7 +44,7 @@ MerchantToken = Annotated[str, Depends(merchant_token)]
     "/merchants", operation_id="registerMerchant", status_code=201,
     responses=error_responses(409, 422, 503),
 )
-def register(data: SyntheticIdentity, request: Request, response: Response) -> MerchantRegistration:
+def register(data: MerchantRegistrationInput, request: Request, response: Response) -> MerchantRegistration:
     response.headers["Cache-Control"] = "no-store"
     with UnitOfWork(request.app.state.engine).write() as connection:
         return register_merchant(connection, data, request.app.state.settings)
@@ -73,6 +76,18 @@ def redeem_claim(data: ClaimRedemption, request: Request, response: Response) ->
     if isinstance(result, ApiError):
         raise result
     return result
+
+
+@router.post(
+    "/me/supports", operation_id="createOwnSupport", status_code=201,
+    response_model_exclude_none=True, responses=error_responses(401, 409, 422, 503),
+)
+def request_support(
+    data: CitizenSupportInput, token: MerchantToken, request: Request, response: Response,
+) -> OwnSupport:
+    response.headers["Cache-Control"] = "no-store"
+    with UnitOfWork(request.app.state.engine).write() as connection:
+        return create_own_support(connection, token, data, request.app.state.settings)
 
 
 @router.post(
