@@ -29,10 +29,10 @@ chmod 600 "$CUSTODIA/clave/checkpoint-ed25519.pem"
 openssl pkey -in "$CUSTODIA/clave/checkpoint-ed25519.pem" -pubout -out "$CUSTODIA/clave/checkpoint-ed25519.pub.pem"
 ```
 
-Para entregar al backend **solo** la clave pública, en el formato que espera `TRANSPARENTES_CHECKPOINT_PUBLIC_KEY` (32 bytes en base64 estándar):
+Para entregar al backend **solo** la clave pública, en el formato que espera `TRANSPARENTES_CHECKPOINT_PUBLIC_KEY` (los 32 bytes crudos en hexadecimal, 64 caracteres):
 
 ```bash
-openssl pkey -pubin -in "$CUSTODIA/clave/checkpoint-ed25519.pub.pem" -outform DER | tail -c 32 | base64
+openssl pkey -pubin -in "$CUSTODIA/clave/checkpoint-ed25519.pub.pem" -outform DER | tail -c 32 | od -An -v -tx1 | tr -d ' \n'
 ```
 
 La huella de la clave identifica qué clave firmó cada hito. Se anota en `$CUSTODIA/clave/HUELLA` y en la issue del hito:
@@ -70,18 +70,17 @@ La firma es Ed25519 pura (RFC 8032), desprendida y calculada sobre los bytes exa
 
 ## 3. Formato del manifiesto
 
-El formato propuesto, pendiente de confirmación en #57, es un JSON UTF-8 sin BOM ni salto de línea final, con claves ordenadas y separadores compactos:
+Formato acordado con Backend Core en #57: JSON v1 en UTF-8 sin BOM ni salto de línea final, con claves ordenadas y separadores compactos (`json.dumps(..., sort_keys=True, separators=(",", ":"), ensure_ascii=False)`).
 
 | Campo | Contenido |
 | --- | --- |
-| `format`, `version` | `transparentes.checkpoint`, `1`. |
-| `cutoff_at` | Corte en UTC, RFC 3339 con `Z`. |
-| `hash_algorithm` | `sha256`. |
-| `chain_count` | Número de cadenas certificadas. |
-| `chains` | Por apoyo, ordenado por `id`: `id` opaco, `sequence` y `head` (hash de cabeza en esa secuencia). |
-| `root` | Raíz agregada sobre `chains`, calculada con `EventHasher`. |
+| `version` | `1`. |
+| `cutoff_at` | Corte en UTC, RFC 3339. |
+| `chain_count` | Número de cadenas certificadas; igual a la longitud de `chains`. |
+| `chains` | Lista ordenada por `support_ref`. Cada entrada tiene `support_ref`, `sequence` y `head` (hash de cabeza en esa secuencia). |
+| `root` | SHA-256 hexadecimal del JSON canónico de `chains`, serializado con las mismas reglas. |
 
-El `id` opaco es `sha256("transparentes.checkpoint.support.v1\0" + support.id)`. El manifiesto **no** contiene `merchant_id`, `case_id`, HMAC de identidad, documentos, montos, municipios ni conteos por ciudad. Si #57 cambia algún campo, esta tabla se actualiza en la misma PR que lo acuerde.
+Como `root` depende solo de `chains`, desde custodia se puede recalcular sin el backend. El `support_ref` debe ser opaco, por ejemplo `sha256("transparentes.checkpoint.support.v1\0" + support.id)`; Backend Core documenta en #57 la derivación final. El manifiesto **no** contiene `merchant_id`, `case_id`, HMAC de identidad, documentos, montos, municipios ni conteos por ciudad. Si #57 cambia algún campo, esta tabla se actualiza en la misma PR que lo acuerde.
 
 ## 4. Custodia versionada y publicación
 
@@ -108,7 +107,7 @@ transparentes-custodia/
 Para verificar con la herramienta del backend, una vez integrada #57:
 
 ```bash
-TRANSPARENTES_CHECKPOINT_PUBLIC_KEY="<base64 de 32 bytes>" \
+TRANSPARENTES_CHECKPOINT_PUBLIC_KEY="<64 caracteres hex>" \
 uv run --locked python -m app.cli integrity checkpoint verify \
   --manifest manifest.json --signature manifest.json.sig
 ```
