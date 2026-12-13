@@ -13,7 +13,9 @@ export function institutionalError(error: unknown): string {
     if (error.status === 404) return "No se encontró el recurso solicitado.";
     if (error.code === "duplicate_review_required") return "La entrega requiere resolver primero las alertas de duplicidad del apoyo.";
     if (error.code === "invalid_transition") return "El estado actual del apoyo o el evento indicado no permite esta operación.";
+    if (error.status === 413) return "El archivo supera el máximo de 5 MB.";
     if (error.status === 422) return "Revisa los datos ingresados.";
+    if (error.status === 503) return "El servicio no está disponible en este momento. Intenta más tarde.";
     if (error.code === "network_error") return "No se pudo conectar con el servicio. Verifica si se registró el cambio antes de reintentar.";
   }
   return "La operación no pudo completarse. Verifica el estado antes de reintentar.";
@@ -60,6 +62,9 @@ export default function Review({ go }: { go: (page: Page) => void }) {
   const [loadingDetail, setLoadingDetail] = useState(Boolean(credential && supportId));
   const [revision, setRevision] = useState(0);
   const currentDetail = detail?.id === supportId ? detail : undefined;
+  const [resolving, setResolving] = useState("");
+  const [resolutionPending, setResolutionPending] = useState(false);
+  const [resolutionError, setResolutionError] = useState("");
 
   useEffect(() => {
     if (!credential || !supportId) return;
@@ -114,6 +119,43 @@ export default function Review({ go }: { go: (page: Page) => void }) {
     }
   }
 
+  async function resolveAlert(event: FormEvent<HTMLFormElement>, alertId: string) {
+    event.preventDefault();
+    if (resolutionPending || !currentDetail) return;
+    const reason = String(new FormData(event.currentTarget).get("resolution") ?? "").trim();
+    if (!reason) {
+      setResolutionError("Indica el motivo de la resolución.");
+      return;
+    }
+    if (!window.confirm("¿Confirmas que resuelves esta alerta? La decisión queda registrada con tu motivo.")) return;
+    setResolutionError("");
+    setMessage("");
+    setResolutionPending(true);
+    try {
+      const result = await api.post("/v1/supports/{id}/duplicate-alerts/{alert_id}/resolution", {
+        path: { id: currentDetail.id, alert_id: alertId }, auth: "institution", body: { reason },
+      });
+      setResolving("");
+      setMessage(result.status === "clear" ? "Alerta resuelta. El apoyo no tiene alertas pendientes." :
+        "Alerta resuelta. Alertas pendientes: " + result.alerts.filter((alert) => alert.status === "pending").length + ".");
+      setRevision((current) => current + 1);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409) {
+        setResolutionError("La alerta ya estaba resuelta. Se actualizó el detalle del apoyo.");
+        setResolving("");
+        setRevision((current) => current + 1);
+      } else if (failure instanceof ApiError && failure.status === 404) {
+        setResolutionError("La alerta no pertenece a este apoyo o ya no existe.");
+      } else if (failure instanceof ApiError && failure.status === 503) {
+        setResolutionError("La revisión de duplicidades no está disponible en este momento. Intenta más tarde.");
+      } else {
+        setResolutionError(institutionalError(failure));
+      }
+    } finally {
+      setResolutionPending(false);
+    }
+  }
+
   return (
     <>
       <PublicHeader go={go} institutional />
@@ -159,8 +201,29 @@ export default function Review({ go }: { go: (page: Page) => void }) {
               <ul>
                 {currentDetail.alerts.map((alert) => <li key={alert.alert_id} className="break-all">
                   {alert.status === "pending" ? "Pendiente" : "Resuelta"} · {alert.kind} · Ciudad {alert.candidate_municipality} · Programa {alert.candidate_program_id}
+                  {alert.status === "pending" && resolving !== alert.alert_id && (
+                    <div className="button-row"><Button variant="secondary" onClick={() => {
+                      if (resolutionPending) return;
+                      setResolving(alert.alert_id);
+                      setResolutionError("");
+                    }}>Resolver alerta</Button></div>
+                  )}
+                  {alert.status === "pending" && resolving === alert.alert_id && (
+                    <form onSubmit={(event) => resolveAlert(event, alert.alert_id)}>
+                      <fieldset disabled={resolutionPending}>
+                        <Field label="Motivo de la resolución">
+                          <textarea name="resolution" rows={3} minLength={1} maxLength={500} required />
+                        </Field>
+                        <div className="button-row">
+                          <Button type="submit">{resolutionPending ? "Registrando…" : "Confirmar resolución"}</Button>
+                          <Button variant="secondary" onClick={() => { setResolving(""); setResolutionError(""); }}>Cancelar</Button>
+                        </div>
+                      </fieldset>
+                    </form>
+                  )}
                 </li>)}
               </ul>
+              {resolutionError && <p role="alert">{resolutionError}</p>}
             </div>}
             <form onSubmit={submit} onChange={() => { setClaim(undefined); setMessage(""); setError(""); }}>
               <fieldset disabled={pending || loadingDetail || !credential || !currentDetail}>
@@ -190,7 +253,7 @@ export default function Review({ go }: { go: (page: Page) => void }) {
           </section>
           <div className="side-stack">
             <Notice title="Revisar antes de decidir" icon="alert">Una coincidencia requiere revisión y puede corresponder a una necesidad complementaria.</Notice>
-            <Notice title="Operaciones no disponibles" icon="alert">La resolución de alertas depende de #66 y la consulta de integridad depende de #69.</Notice>
+            <Notice title="En implementación" icon="alert">La consulta de integridad (#69) y la asignación de casos a funcionarios (#89) estarán disponibles cuando se integren.</Notice>
           </div>
         </div>
       </main>
