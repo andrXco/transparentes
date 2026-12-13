@@ -151,7 +151,6 @@ def test_socrata_app_token_is_sent_only_as_a_header():
     ({"labour-market": (429, {})}, "HTTP 429"),
     ({"labour-market": (200, {"as_of": "2026-12-07T12:41:37Z", "results": [{"value": "n/a"}]})},
      "outside the expected contract"),
-    ({"labour-market": (200, LABOUR_MARKET | {"total_pages": 2})}, "pagination"),
 ])
 def test_croma_errors_are_reported_without_the_key(answers, message):
     provider = CromaTerritoryProvider(SecretStr(CROMA_KEY), FakeTransport(answers))
@@ -191,3 +190,68 @@ def test_http_source_requires_the_croma_key_and_hides_secrets():
     territory, open_data = build_providers(settings, transport=FakeTransport({}))
     assert isinstance(territory, CromaTerritoryProvider)
     assert isinstance(open_data, SocrataOpenDataProvider)
+
+
+RECORDED_GEIH = json.loads((Path(__file__).parent / "recorded" / "croma-labour-market-66001.json").read_text(encoding="utf-8"))
+
+
+class PagedTransport:
+    """Answer GEIH by the requested page number; IPM always fits in one page."""
+
+    def __init__(self, pages: list[dict]):
+        self.pages = pages
+        self.bodies: list[dict] = []
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        body = json.loads(request.body)
+        if "municipal-ipm" in request.url:
+            return HttpResponse(200, json.dumps(MUNICIPAL_IPM).encode())
+        self.bodies.append(body)
+        page = self.pages[min(body["page"], len(self.pages)) - 1]
+        return HttpResponse(200, json.dumps(page).encode())
+
+
+def geih_pages(*results_per_page: list[dict], total: int | None = None, **changes) -> list[dict]:
+    rows = sum(len(results) for results in results_per_page)
+    header = {key: value for key, value in RECORDED_GEIH.items() if key not in {"_recorded", "results"}}
+    return [
+        header | {"total": rows if total is None else total, "page": number, "per_page": 1,
+                  "total_pages": len(results_per_page), "count": len(results), "results": results} | changes
+        for number, results in enumerate(results_per_page, start=1)
+    ]
+
+
+def test_recorded_geih_answer_is_paginated_newest_first():
+    assert RECORDED_GEIH["total"] == 236 and RECORDED_GEIH["total_pages"] > 1
+    periods = [row["period"] for row in RECORDED_GEIH["results"]]
+    assert periods == sorted(periods, reverse=True)
+
+
+def test_croma_adapter_reads_every_geih_page_before_choosing_the_period():
+    newest, older = RECORDED_GEIH["results"]
+    transport = PagedTransport(geih_pages([older], [newest]))  # newest only on the last page
+    provider = CromaTerritoryProvider(SecretStr(CROMA_KEY), transport, clock=lambda: at("2026-12-13T04:37:40Z"))
+
+    assert provider.indicators("66001") == snapshot_rows(croma.PROVIDER)
+    assert [(body["page"], body["per_page"]) for body in transport.bodies] == [(1, croma.PER_PAGE), (2, croma.PER_PAGE)]
+    assert all(
+        {key: value for key, value in body.items() if key not in {"page", "per_page"}} == {
+            "territory_code": "66001", "territory_level": "metropolitan_area",
+            "indicator_code": "unemployment_rate", "period_type": "rolling_quarter",
+        }
+        for body in transport.bodies
+    )
+
+
+@pytest.mark.parametrize(("pages", "message"), [
+    (geih_pages(*[[RECORDED_GEIH["results"][0]]] * (croma.MAX_PAGES + 1)), f"more than {croma.MAX_PAGES} pages"),
+    (geih_pages(RECORDED_GEIH["results"], total=236), "returned 2 of 236 rows"),
+    ([*geih_pages([RECORDED_GEIH["results"][1]], [RECORDED_GEIH["results"][0]])[:1],
+      geih_pages([RECORDED_GEIH["results"][1]], [RECORDED_GEIH["results"][0]], as_of="2026-12-14T00:00:00Z")[1]],
+     "changed its cutoff"),
+])
+def test_croma_paging_fails_instead_of_truncating(pages, message):
+    transport = PagedTransport(pages)
+    with pytest.raises(ProviderError, match=message):
+        CromaTerritoryProvider(SecretStr(CROMA_KEY), transport).indicators("66001")
+    assert len(transport.bodies) <= croma.MAX_PAGES

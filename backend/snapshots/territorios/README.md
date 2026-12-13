@@ -150,4 +150,10 @@ Los puertos `TerritoryProvider` (DANE vía Croma) y `OpenDataProvider` (datos.go
 | `snapshot` (predeterminado) | `SnapshotProvider` lee `TRANSPARENTES_TERRITORY_SNAPSHOT_PATH` | No | Ninguna |
 | `http` | `CromaTerritoryProvider` y `SocrataOpenDataProvider` | Sí, solo HTTPS, sin reintentos | `TRANSPARENTES_CROMA_API_KEY` (obligatoria), `TRANSPARENTES_SOCRATA_APP_TOKEN` (opcional) |
 
-Los adaptadores HTTP validan cada respuesta contra el contrato de la sección anterior y fallan con `ProviderError` si una respuesta no lo cumple, si el proveedor responde con un código distinto de 200 o si Croma pagina el resultado. Las credenciales solo viajan en encabezados y no aparecen en los mensajes de error ni en los registros. Las pruebas comprueban que, con las respuestas de ejemplo, los adaptadores HTTP producen exactamente las filas de Pereira de este snapshot.
+Los adaptadores HTTP validan cada respuesta contra el contrato de la sección anterior y fallan con `ProviderError` si una respuesta no lo cumple o si el proveedor responde con un código distinto de 200. Las credenciales solo viajan en encabezados y no aparecen en los mensajes de error ni en los registros. Las pruebas comprueban que, con las respuestas de ejemplo, los adaptadores HTTP producen exactamente las filas de Pereira de este snapshot.
+
+### Paginación de Croma
+
+Croma pagina todas sus respuestas con `total`, `page`, `per_page` (1 a 500, 100 por defecto) y `total_pages`, y ordena GEIH de la más reciente a la más antigua. El 2026-12-13, la consulta de Pereira (`territory_code=66001`, `metropolitan_area`, `unemployment_rate`, `rolling_quarter`) devolvió `total=236`: con el tamaño por defecto serían 3 páginas. La respuesta grabada está en `tests/recorded/croma-labour-market-66001.json`.
+
+`CromaTerritoryProvider` pide `per_page=500` y recorre `page=1, 2, …` hasta `total_pages`, con un máximo de `MAX_PAGES=5` peticiones (2.500 filas) por consulta. Hoy GEIH de Pereira cabe en una sola página, que cuesta 1 crédito, y el IPM municipal en otra. Falla con `ProviderError` en vez de truncar si se supera el máximo, si una página llega con otro número, si cambia el corte `as_of` entre páginas o si el total de filas no coincide con `total`. El modo snapshot no consulta a Croma, así que la suite normal no consume cuota.
