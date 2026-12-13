@@ -5,10 +5,10 @@ from urllib.parse import unquote
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import bindparam, text
 
-from app.config import InstitutionalCredential
+from app.config import InstitutionalCredential, PilotMunicipality
 from app.errors import ApiError, error_responses
 from app.institution_auth import institution_actor
 from app.unit_of_work import UnitOfWork
@@ -32,7 +32,7 @@ class ReportInput(BaseModel):
 
     category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
     description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
-    municipality: Annotated[str, Field(pattern=r"^[0-9]{5}$")] | None = None
+    municipality: PilotMunicipality
     case_reference: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
     ] | None = None
@@ -45,7 +45,7 @@ class ReportReceipt(BaseModel):
 class InstitutionalReport(ReportReceipt):
     category: str
     description: str
-    municipality: str
+    municipality: PilotMunicipality
     case_reference: str | None
     status: Literal["received"]
 

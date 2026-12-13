@@ -293,17 +293,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [category, description]
+              required: [category, description, municipality]
               additionalProperties: false
               properties:
                 category: {type: string, minLength: 1, maxLength: 40}
                 description: {type: string, minLength: 1, maxLength: 1000}
-                municipality:
-                  anyOf:
-                    - {$ref: '#/components/schemas/Municipality'}
-                    - {type: 'null'}
+                municipality: {type: string, enum: ['66001', '76001', '17001']}
                 case_reference: {type: [string, 'null'], minLength: 1, maxLength: 64}
-            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.'}
+            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.', municipality: '66001'}
       responses:
         '201':
           description: Acuse del reporte
@@ -334,7 +331,7 @@ paths:
                     receipt_id: {$ref: '#/components/schemas/UUID'}
                     category: {type: string}
                     description: {type: string}
-                    municipality: {$ref: '#/components/schemas/Municipality'}
+                    municipality: {type: string, enum: ['66001', '76001', '17001']}
                     case_reference: {type: [string, 'null']}
                     status: {const: received}
         '401': {$ref: '#/components/responses/Unauthenticated'}

@@ -21,7 +21,7 @@ def test_institution_can_only_list_reports_in_its_configured_municipalities(pilo
     pilot.institution_credentials = [configured, private]
     with TestClient(create_app(pilot)) as client:
         receipt_ids = {}
-        for municipality in ("66001", "17001", "76001", None):
+        for municipality in ("66001", "17001", "76001"):
             result = client.post("/v1/reports", json={
                 "category": "seguimiento",
                 "description": "Reporte ficticio",
@@ -82,10 +82,14 @@ def test_report_returns_only_receipt_and_stores_no_sender(pilot, caplog):
 def test_report_validation_redacts_data_and_rejects_sender_fields(pilot):
     data = {"category": "seguimiento", "description": "Dato privado de prueba."}
     with TestClient(create_app(pilot)) as client:
+        assert client.post("/v1/reports", json=data).status_code == 422
+        data["municipality"] = "66001"
         for extra in (
             {"category": " "},
             {"description": "x" * 1001},
             {"municipality": "abc"},
+            {"municipality": "11001"},
+            {"municipality": None},
             {"case_reference": "x" * 65},
             {"sender": "identificador de prueba"},
         ):
@@ -101,7 +105,7 @@ def test_report_rate_limit_uses_global_window_without_client_identity(pilot, mon
     now = 1_000
     monkeypatch.setattr(report_routes, "time", lambda: now)
     monkeypatch.setattr(report_routes, "REPORT_LIMIT", 2)
-    data = {"category": "seguimiento", "description": "Prueba"}
+    data = {"category": "seguimiento", "description": "Prueba", "municipality": "66001"}
     app = create_app(pilot)
     with TestClient(app, client=("192.0.2.10", 12345)) as first, TestClient(
         create_app(pilot), client=("192.0.2.11", 12345)

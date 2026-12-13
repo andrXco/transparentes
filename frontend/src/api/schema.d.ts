@@ -213,7 +213,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Listar reportes de los municipios habilitados para la credencial */
+        get: operations["listReports"];
         put?: never;
         /**
          * Recibir un reporte ciudadano y devolver acuse
@@ -917,6 +918,36 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    listReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reportes recibidos. Sin municipios habilitados, la lista está vacía. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        receipt_id: components["schemas"]["UUID"];
+                        category: string;
+                        description: string;
+                        /** @enum {string} */
+                        municipality: "66001" | "76001" | "17001";
+                        case_reference: string | null;
+                        /** @constant */
+                        status: "received";
+                    }[];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
     submitReport: {
         parameters: {
             query?: never;
@@ -929,12 +960,16 @@ export interface operations {
                 /**
                  * @example {
                  *       "category": "seguimiento",
-                 *       "description": "Solicito información sobre la jornada de prueba."
+                 *       "description": "Solicito información sobre la jornada de prueba.",
+                 *       "municipality": "66001"
                  *     }
                  */
                 "application/json": {
                     category: string;
                     description: string;
+                    /** @enum {string} */
+                    municipality: "66001" | "76001" | "17001";
+                    case_reference?: string | null;
                 };
             };
         };
@@ -951,6 +986,15 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+            /** @description Límite global de reportes alcanzado */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getPublicSummary: {
