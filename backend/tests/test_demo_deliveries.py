@@ -2,7 +2,6 @@ from csv import DictWriter
 from shutil import copyfile
 from sqlite3 import connect
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app import cli
@@ -75,16 +74,30 @@ def test_seed_deliveries_and_public_summary(settings, tmp_path, monkeypatch, cap
 
 def test_observatory_fixtures_match_public_summary(settings):
     directory = cli.FIXTURES_DIR / "pereira"
-    expected_path = directory / "celdas-esperadas.csv"
-    if not (directory / cli.DELIVERIES).is_file() or not expected_path.is_file():
-        pytest.skip("Pending the Pereira observatory fixtures from #43")
+    expected_rows = cli.read_csv(directory / "celdas-esperadas.csv")
 
-    assert cli.main(["demo", "seed", "--city", "66001"], settings) == 0
+    command = ["demo", "seed", "--city", "66001"]
+    assert cli.main(command, settings) == 0
+    with connect(settings.sqlite_path) as db:
+        before = list(db.iterdump())
+    assert cli.main(command, settings) == 0
+    with connect(settings.sqlite_path) as db:
+        assert list(db.iterdump()) == before
+
     assert cli.main(["analytics", "refresh"], settings) == 0
+    with connect(settings.sqlite_path) as db:
+        assert set(db.execute("""
+            SELECT municipality, period, support_type, count, merchant_count, amount_cop
+            FROM public_summary_cell
+        """)) == {
+            (row["municipality"], row["period"], row["support_type"], int(row["count"]),
+             int(row["merchant_count"]), int(row["amount_cop"]))
+            for row in expected_rows
+        }
     expected = [{
         "municipality": row["municipality"], "period": row["period"], "support_type": row["support_type"],
         "count": int(row["count"]), "amount_cop": int(row["amount_cop"]),
-    } for row in cli.read_csv(expected_path) if row["published"] == "true"]
+    } for row in expected_rows if row["published"] == "true"]
     with TestClient(create_app(settings)) as client:
         response = client.get("/v1/public/summary")
         assert response.status_code == 200

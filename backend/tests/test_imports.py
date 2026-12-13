@@ -91,12 +91,14 @@ def test_seed_command_is_idempotent_and_keeps_identities_out_of_output(settings,
     assert "municipal.csv: created=6" in first
     assert "privada.csv: created=9, rejected=1" in first
     assert "fila 4: rejected (invalid_request)" in first
+    assert "entregas.csv: corrected=1, delivered=12" in first
 
     assert main(["demo", "seed", "--city", "66001"], settings) == 0
     second = capsys.readouterr().out
     assert "municipal.csv: unchanged=6" in second
     assert "privada.csv: rejected=1, unchanged=9" in second
-    assert counts(settings) == {"merchant": 10, "support": 15, "source_record": 15, "support_event": 15}
+    assert "entregas.csv: unchanged=13" in second
+    assert counts(settings) == {"merchant": 10, "support": 15, "source_record": 15, "support_event": 55}
     for output in (first, second):
         assert "DEMO-" not in output.upper()
         assert IDENTITY_KEY not in output
@@ -243,4 +245,4 @@ def test_failure_rolls_back_only_the_affected_row(settings, monkeypatch):
         assert [r.status for r in retried.rows] == ["unchanged", "created", "unchanged", "unchanged", "unchanged", "unchanged"]
     finally:
         engine.dispose()
-    assert counts(settings) == {"merchant": 4, "support": 4, "source_record": 4, "support_event": 4}
+    assert counts(settings) == {"merchant": 5, "support": 6, "source_record": 6, "support_event": 6}
