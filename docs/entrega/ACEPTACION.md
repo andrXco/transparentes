@@ -43,4 +43,4 @@ La fila 4 privada (`FCD-2026-104`) carece de zona horaria en `occurred_at` y dev
 
 - D1 activa la revisión para el mismo comerciante y tipo de apoyo dentro de una ventana configurable de 30 días, también entre municipios y dentro de una misma organización. Con alerta abierta, intentar la entrega devuelve `409 duplicate_review_required`. Tras resolverla con el comando institucional se permite la entrega.
 - Los dos apoyos de `DEMO-PEREIRA-01` requieren revisión según el CSV. Los otros cinco válidos se esperan libres de alerta. La fila rechazada queda fuera de la comprobación. La prueba de punta a punta con ambos lotes se reserva para el Sprint 2.
-- D6 y D11 siguen pendientes de aprobación. El contrato actual excluye los niveles y periodos de los indicadores disponibles.
+- D6 exige inicialmente cinco entregas y cinco comerciantes distintos por celda. D11 conserva el nivel geográfico y el periodo de cada indicador oficial.

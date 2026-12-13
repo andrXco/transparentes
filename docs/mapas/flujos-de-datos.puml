@@ -32,7 +32,7 @@ rectangle "Publicación · Proyecciones reconstruibles" {
   Lotes ..> MotherDuck : exportación agregada
   database "Celdas y corte en SQLite" as Proyeccion
   DuckDB --> Proyeccion : publicación atómica
-  Proyeccion --> Tablero : D6 · umbral de entregas y\nal menos 5 comerciantes
+  Proyeccion --> Tablero : D6 · mínimos configurables\n5 entregas y 5 comerciantes distintos por defecto\nceldas fijas sin totales marginales
   MotherDuck ..> Tablero : al habilitar
 }
 
