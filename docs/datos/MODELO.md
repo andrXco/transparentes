@@ -35,4 +35,13 @@ El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo dis
 
 ## Proyección analítica
 
+La migración `0004` crea dos tablas reconstruibles en SQLite. Cada actualización publica las celdas y el corte en una sola transacción. Si falla, se conserva la última proyección válida.
+
+| Tabla | Clave | Contenido |
+| --- | --- | --- |
+| `public_summary_cell` | `municipality`, `period` (mes de entrega), `support_type` | `count` entregas vigentes, `amount_cop` monto total corregido y `merchant_count` comerciantes distintos. Este último conteo es interno y nunca se publica. |
+| `public_summary_metadata` | `singleton = 1` | `cutoff_at` en UTC, procedencia `source` y marca de simulación `simulated`. |
+
+SQLite cuenta los comerciantes distintos por celda. DuckDB recibe ese conteo sin identificadores. Al consultar, D6 exige que cada celda alcance ambos mínimos configurados, inicialmente cinco entregas y cinco comerciantes distintos.
+
 El modelo de lectura contiene agregados operativos por municipio, periodo y tipo, junto con snapshots de indicadores territoriales. Cada snapshot conserva código DIVIPOLA cuando corresponde, nivel geográfico (municipio, área metropolitana, jurisdicción de cámara, departamento o país), proveedor, dataset, indicador, periodo con su tipo (anual, censal, trimestral, trimestre móvil o mensual), unidad, corte del proveedor y fecha de consulta. Los datos sintéticos y oficiales conservan su etiqueta de procedencia. El contexto se cruza solo con claves y periodos compatibles. La publicación aplica supresión de celdas pequeñas y permite reconstruir los agregados desde el registro operativo.

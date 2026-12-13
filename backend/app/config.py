@@ -17,7 +17,8 @@ class InstitutionalCredential(BaseModel):
     token: Annotated[SecretStr, Field(min_length=32, max_length=256)]
 
 
-SUPPRESSION_THRESHOLD = 5  # D6 proposal
+SUPPRESSION_THRESHOLD = 5
+SUPPRESSION_MIN_MERCHANTS = 5
 
 
 class Settings(BaseSettings):
@@ -33,6 +34,7 @@ class Settings(BaseSettings):
     identity_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     identity_key_version: Annotated[int, Field(ge=1)] = 1
     suppression_threshold: int = Field(default=SUPPRESSION_THRESHOLD, ge=1)
+    suppression_min_merchants: int = Field(default=SUPPRESSION_MIN_MERCHANTS, ge=5)
     duplicate_window_days: Annotated[int, Field(ge=0, le=timedelta.max.days)] = 30
     territory_source: Literal["snapshot", "http"] = "snapshot"
     territory_snapshot_path: Path = Path("snapshots/territorios/indicadores.csv")
