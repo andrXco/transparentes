@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     suppression_threshold: int = Field(default=SUPPRESSION_THRESHOLD, ge=1)
     suppression_min_merchants: int = Field(default=SUPPRESSION_MIN_MERCHANTS, ge=5)
     duplicate_window_days: Annotated[int, Field(ge=0, le=timedelta.max.days)] = 30
+    claim_code_ttl_seconds: int = Field(default=86400, ge=1, le=604800)
+    claim_attempt_limit: int = Field(default=5, ge=1)
+    claim_attempt_window_seconds: int = Field(default=900, ge=1, le=86400)
     territory_source: Literal["snapshot", "http"] = "snapshot"
     territory_snapshot_path: Path = Path("snapshots/territorios/indicadores.csv")
     croma_api_key: Annotated[SecretStr, Field(min_length=16)] | None = None

@@ -48,3 +48,25 @@ El caso se abre en estado registrado y sus eventos institucionales usan la proce
 Configura `TRANSPARENTES_IDENTITY_KEY` con un secreto aleatorio de al menos 32 caracteres. `TRANSPARENTES_IDENTITY_KEY_VERSION` identifica la versión usada para las huellas. El registro y la futura importación comparten la normalización de `app.identity`. Mantén la clave y versión durante el piloto. Cambiarlas requiere migrar las identidades existentes.
 
 Registra una identidad ficticia con `POST /v1/merchants`. La entidad usa el `merchant_id` opaco al abrir el apoyo. El titular usa el código asignado al caso junto con el token de su registro en `Authorization: Bearer`. El servidor guarda una huella del token y las consultas de caso excluyen actores, procedencia interna e identificadores de identidad. La confirmación registra un evento separado y conserva el mismo resultado si se reintenta.
+
+### Alta asistida de comerciantes importados
+
+Tras verificar presencialmente al titular, la entidad que posee el apoyo llama a
+`POST /v1/supports/{case_id}/merchant-claim` con su credencial institucional. La
+operación registra el actor, la entidad, el caso y la fecha. Entrega un código
+de un solo uso al operador para el titular y reemplaza cualquier código vigente
+del caso. El servidor guarda únicamente su digest y aplica un vencimiento de
+24 horas por defecto.
+
+El titular envía el caso, el documento y el código a `POST /v1/merchants/claim`.
+El servidor compara el HMAC versionado del documento y emite la credencial una
+sola vez en la misma transacción que invalida el código. Conserva el identificador
+del comerciante y sus apoyos. Un código ausente, ajeno, vencido o inválido devuelve
+`404 not_found`; el límite de intentos por caso y origen devuelve `429 rate_limited`.
+La consulta con documento usa `POST /v1/me/supports/{case_id}/lookup`, con el
+documento en el cuerpo y la credencial en `Authorization: Bearer`. La confirmación
+usa el endpoint existente.
+
+Se pueden configurar `TRANSPARENTES_CLAIM_CODE_TTL_SECONDS`,
+`TRANSPARENTES_CLAIM_ATTEMPT_LIMIT` y `TRANSPARENTES_CLAIM_ATTEMPT_WINDOW_SECONDS`.
+El límite por defecto es de cinco fallos por ventana de 15 minutos.

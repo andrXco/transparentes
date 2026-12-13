@@ -146,3 +146,64 @@ def test_pereira_offline_acceptance(tmp_path, monkeypatch):
         assert all(item["simulated"] is False for item in indicators)
         for field in ("merchant_count", "merchant_id", "digest", "external_id", "document_number", *merchants):
             assert field not in result.text and field not in response.text
+
+def test_imported_merchant_claim(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from uuid import uuid4
+
+    from app.identity import SyntheticIdentity, identity_key
+
+    settings = prepare(tmp_path, monkeypatch)
+    settings.claim_attempt_limit = 3
+    credentials = {item.organization_id: item.token.get_secret_value()
+                   for item in settings.institution_credentials}
+    rows = cli.read_csv(cli.FIXTURES_DIR / "pereira" / "municipal.csv")
+    with closing(connect(settings.sqlite_path)) as db:
+        for row in rows:
+            identity = cli.import_row(row)["identity"]
+            version, fingerprint = identity_key(SyntheticIdentity.model_validate(identity), settings)
+            match = db.execute("""
+                SELECT s.case_id, m.id FROM support AS s
+                JOIN merchant AS m ON m.id = s.merchant_id
+                JOIN program AS p ON p.id = s.program_id
+                WHERE m.identity_digest = ? AND m.key_version = ?
+                    AND p.organization_id = ? AND s.status = 'delivered'
+                LIMIT 1
+            """, (fingerprint, version, MUNICIPAL)).fetchone()
+            if match:
+                break
+        assert match is not None
+        case_id, merchant_id = match
+
+    issue_url = f"/v1/supports/{case_id}/merchant-claim"
+    redeem_url = "/v1/merchants/claim"
+    merchant_data = {**identity, "case_id": case_id}
+    owner = {"Authorization": f"Bearer {credentials[MUNICIPAL]}"}
+    other = {"Authorization": f"Bearer {credentials[PRIVATE]}"}
+    with TestClient(create_app(settings)) as client:
+        assert client.post(issue_url, headers=other).status_code == 404
+        first = client.post(issue_url, headers=owner)
+        second = client.post(issue_url, headers=owner)
+        assert first.status_code == second.status_code == 201
+        assert first.headers["Cache-Control"] == "no-store"
+
+        invalid = client.post(redeem_url, json=merchant_data | {"code": first.json()["code"]})
+        assert invalid.status_code == 404
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(
+                lambda _: client.post(redeem_url, json=merchant_data | {"code": second.json()["code"]}),
+                range(2),
+            ))
+        assert sorted(result.status_code for result in results) == [201, 404]
+        rejected = next(result for result in results if result.status_code == 404)
+        assert rejected.json() == invalid.json()
+        issued = next(result.json() for result in results if result.status_code == 201)
+        assert issued["merchant_id"] == merchant_id
+        bearer = {"Authorization": f"Bearer {issued['access_token']}"}
+        assert client.post(f"/v1/me/supports/{case_id}/lookup", json=identity, headers=bearer).status_code == 200
+        assert client.post(f"/v1/me/supports/{case_id}/confirmation", headers=bearer).status_code == 200
+        absent = client.post(redeem_url, json=merchant_data | {"case_id": str(uuid4())})
+        assert absent.status_code == 404
+        assert absent.json() == rejected.json()
+        limited = client.post(redeem_url, json=merchant_data | {"case_id": str(uuid4())})
+        assert limited.status_code == 429
