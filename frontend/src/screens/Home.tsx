@@ -101,21 +101,21 @@ export default function Home({ go }: { go: (page: Page) => void }) {
                 <path className="map-river" d="M104 326 119 296 137 266 154 227 176 173 164 131 154 104 151 56" />
                 <path className="map-river" d="M98 311 104 280 118 239 125 203 137 158 154 125" />
                 <g className="map-location map-manizales">
-                  <circle cx="130" cy="231" r="10" />
-                  <circle cx="130" cy="231" r="4" />
+                  <circle cx="130" cy="231" r="6.5" />
+                  <circle cx="130" cy="231" r="2.8" />
                   <path d="M137 226 166 206H236" />
                   <text x="170" y="200">Manizales</text>
                   <text className="map-value" x="170" y="221">30 entregas</text>
                 </g>
                 <g className="map-location map-pereira">
-                  <circle cx="125" cy="240" r="10" />
-                  <circle cx="125" cy="240" r="4" />
+                  <circle cx="125" cy="240" r="6.5" />
+                  <circle cx="125" cy="240" r="2.8" />
                   <path d="M135 241H252" />
                   <text x="170" y="258">Pereira · 42 entregas</text>
                 </g>
                 <g className="map-location map-cali">
-                  <circle cx="100" cy="280" r="10" />
-                  <circle cx="100" cy="280" r="4" />
+                  <circle cx="100" cy="280" r="6.5" />
+                  <circle cx="100" cy="280" r="2.8" />
                   <path d="M109 284 140 298H240" />
                   <text x="150" y="315">Cali · 54 entregas</text>
                 </g>
