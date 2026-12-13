@@ -2,7 +2,7 @@
 
 [Índice de documentación](../README.md) · [Componentes](../mapas/arquitectura-backend.puml) · [Clases](../mapas/clases-dominio.puml) · [API](API.md)
 
-**Estado** · Diseño previo con persistencia local. La primera fase vigente implementa la base de datos de Pereira en Firebase y el diseño de su persistencia está pendiente. [Fase inicial de Pereira](../entrega/LOCAL.md)
+**Estado** · El piloto local empieza con FastAPI y SQLite en Docker Compose. Las capas y módulos describen cómo se incorporarán el registro operativo y la proyección. [Arranque local](../entrega/LOCAL.md)
 
 ## Capas y dependencias
 

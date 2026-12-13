@@ -24,7 +24,7 @@
 | [Contraste con el reto](ideacion/mapa-comparado.puml) | Rúbrica, evidencias y fuentes de datos para la demo. |
 | [Mapa de trabajo GovTech](ideacion/tablero-govtech.puml) | Prioridades, hitos y decisiones pendientes del equipo. |
 
-El [plan vigente](../entrega/MVP.md) empieza con la base de datos de Pereira en Firebase y sitúa WhatsApp en la última fase.
+El [plan vigente](../entrega/MVP.md) empieza con Docker Compose y el piloto relacional de Pereira. WhatsApp queda para la última fase.
 
 ## Validación y vista local
 

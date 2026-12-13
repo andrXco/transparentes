@@ -48,7 +48,7 @@ El uso de datos.gov.co y DANE se evalúa en la solución técnica del reto (RF09
 
 ## Orden de implementación
 
-La primera fase es implementar en Firebase la base de datos de Pereira con registros ficticios. Las fases siguientes validan el flujo de apoyos en Pereira, amplían el registro a Cali y Manizales y preparan el tablero público. WhatsApp se integra en la última fase, cuando el flujo de consulta de estado ya esté validado. [Plan de implementación](../entrega/MVP.md#secuencia-de-implementación)
+La primera fase prepara Docker Compose y una base relacional SQLite para el piloto de Pereira con registros ficticios. Las fases siguientes validan el flujo de apoyos en Pereira, amplían el registro a Cali y Manizales y preparan el tablero público. WhatsApp se integra en la última fase, cuando el flujo de consulta de estado ya esté validado. [Plan de implementación](../entrega/MVP.md#secuencia-de-implementación)
 
 ## Decisiones pendientes
 
@@ -56,7 +56,7 @@ La primera fase es implementar en Firebase la base de datos de Pereira con regis
 - **Entrega y resultado.** Qué evidencia permite verificar la entrega, quién la puede aportar y cómo se define y comprueba el resultado de reactivación.
 - **Canal y acceso.** Definir el canal inicial de consulta, cómo se protege el acceso al caso y cómo se recibe un reporte. Precisar el alcance del canal de WhatsApp para la última fase.
 - **Publicación y datos.** Elegir las fuentes y conjuntos de datos concretos, los niveles de agregación y la información que se puede publicar con seguridad.
-- **Diseño y alcance.** Precisar el servicio de base de datos dentro de Firebase, el modelo de Pereira, el alcance de las fases intermedias y los mecanismos de integridad.
+- **Diseño y alcance.** Precisar el modelo de Pereira, el alcance de las fases intermedias, los mecanismos de integridad y la plataforma de despliegue después de validar la demo.
 
 ## Evaluación del reto
 
