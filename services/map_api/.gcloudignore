@@ -1,0 +1,6 @@
+# Cloud Run source is only the self-contained geographic service.
+*
+!Dockerfile
+!.dockerignore
+!map_api.py
+!requirements.txt

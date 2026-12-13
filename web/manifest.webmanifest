@@ -1,0 +1,12 @@
+{
+  "name": "Transparentes · Recuperación económica",
+  "short_name": "Transparentes",
+  "lang": "es-CO",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7f6",
+  "theme_color": "#0b3937",
+  "icons": [
+    {"src":"/assets/mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name":"transparentes-demo",
+  "private":true,
+  "type":"module",
+  "scripts":{"db:generate":"drizzle-kit generate", "build":"node build.mjs"},
+  "devDependencies":{"drizzle-orm":"0.45.2","drizzle-kit":"0.31.10","wrangler":"4.92.0","axe-core":"4.10.3"}
+}
