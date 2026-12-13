@@ -7,7 +7,7 @@ export default function Home({ go }: { go: (page: Page) => void }) {
     <>
       <PublicHeader go={go} />
       <main>
-        <section className="home-query">
+        <section className="home-query overflow-clip">
           <div className="query-shell">
             <h1>¿Cómo va tu solicitud?</h1>
             <p>Ingresa la referencia que recibiste al completar el registro.</p>
