@@ -11,14 +11,15 @@ class DuckDBGateway:
                     municipality VARCHAR,
                     period VARCHAR,
                     support_type VARCHAR,
-                    amount_cop BIGINT
+                    amount_cop BIGINT,
+                    merchant_count BIGINT
                 )
             """)
             if deliveries:
-                connection.executemany("INSERT INTO deliveries VALUES (?, ?, ?, ?)", deliveries)
+                connection.executemany("INSERT INTO deliveries VALUES (?, ?, ?, ?, ?)", deliveries)
             return connection.execute("""
                 SELECT municipality, period, support_type, COUNT(*) AS count,
-                       SUM(amount_cop)::BIGINT AS amount_cop
+                       SUM(amount_cop)::BIGINT AS amount_cop, MIN(merchant_count)
                 FROM deliveries
                 GROUP BY municipality, period, support_type
                 ORDER BY municipality, period, support_type
