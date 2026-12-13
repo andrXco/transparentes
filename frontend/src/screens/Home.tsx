@@ -67,28 +67,20 @@ export default function Home({ go }: { go: (page: Page) => void }) {
                   <circle cx="145" cy="235" r="15" />
                   <circle cx="145" cy="235" r="5" />
                   <path d="M159 229h77" />
-                  <text x="168" y="221">
-                    Manizales
-                  </text>
-                  <text className="map-value" x="168" y="243">
-                    30 entregas
-                  </text>
+                  <text x="168" y="221">Manizales</text>
+                  <text className="map-value" x="168" y="243">30 entregas</text>
                 </g>
                 <g className="map-location map-pereira">
                   <circle cx="137" cy="258" r="15" />
                   <circle cx="137" cy="258" r="5" />
                   <path d="M151 263h98" />
-                  <text x="163" y="279">
-                    Pereira · 42 entregas
-                  </text>
+                  <text x="163" y="279">Pereira · 42 entregas</text>
                 </g>
                 <g className="map-location map-cali">
                   <circle cx="124" cy="299" r="15" />
                   <circle cx="124" cy="299" r="5" />
                   <path d="M138 304h91" />
-                  <text x="150" y="320">
-                    Cali · 54 entregas
-                  </text>
+                  <text x="150" y="320">Cali · 54 entregas</text>
                 </g>
               </svg>
               <p>Información agregada. Sin datos personales.</p>
