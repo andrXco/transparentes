@@ -41,7 +41,7 @@ La prueba de contrato valida el documento y comprueba los métodos, identificado
 
 El backend local resuelve las credenciales institucionales mediante `TRANSPARENTES_INSTITUTION_CREDENTIALS`. Es una matriz JSON de objetos con `actor_id`, `organization_id` y `token`. Genera cada token fuera de Git. La organización de la credencial debe tener un programa en la base operativa.
 
-El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. FastAPI activa la política D1 por defecto y permite inyectar otra mediante `create_app(delivery_review=...)`. La revisión y la entrega usan la misma unidad de trabajo de SQLite. Una alerta pendiente se conserva y la API devuelve `duplicate_review_required`. La entidad titular puede resolverla mediante el [comando institucional](../../backend/DUPLICATE_REVIEW.md).
+El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. FastAPI activa la política D1 por defecto y permite inyectar otra mediante `create_app(delivery_review=...)`. La revisión y la entrega usan la misma unidad de trabajo de SQLite. Una alerta pendiente se conserva y la API devuelve `duplicate_review_required`. La entidad titular puede resolverla con `POST /v1/supports/{id}/duplicate-alerts/{alert_id}/resolution` (cuerpo `{reason}`) o con el [comando institucional](../../backend/DUPLICATE_REVIEW.md). Ambos reutilizan `DuplicateReview.resolve` y registran el motivo, quién resolvió y cuándo. Una alerta ajena o inexistente devuelve `404` y una ya resuelta, `409 invalid_transition`. La respuesta es el estado de duplicidad actualizado. La alerta no decide elegibilidad ni fraude (D1).
 
 ## Credencial del comerciante
 
@@ -71,6 +71,26 @@ Se pueden configurar `TRANSPARENTES_CLAIM_CODE_TTL_SECONDS`,
 `TRANSPARENTES_CLAIM_ATTEMPT_LIMIT` y `TRANSPARENTES_CLAIM_ATTEMPT_WINDOW_SECONDS`.
 El límite por defecto es de cinco fallos por ventana de 15 minutos.
 
+## Reporte ciudadano
+
+`POST /v1/reports` requiere `category`, `description` y el código
+DIVIPOLA `municipality` (`66001`, `76001` o `17001`). Puede incluir
+el texto `case_reference` de hasta 64
+caracteres. La referencia orienta la revisión institucional. La respuesta
+`201` contiene solo el `receipt_id` del acuse.
+
+La recepción admite hasta 30 reportes por minuto para toda la instancia
+que comparte la base de datos. Al alcanzar el límite devuelve
+`429 rate_limited`. El límite usa la hora de recepción de los reportes
+y el backend no guarda la IP ni campos de identificación del remitente.
+
+`GET /v1/reports` requiere una credencial institucional. Devuelve una
+lista de reportes con su acuse, categoría, descripción, municipio,
+referencia del caso y estado `received`. La lista incluye únicamente
+municipios asignados a esa credencial. Sin cobertura configurada devuelve
+`200` con una lista vacía. Los reportes sin municipio quedan fuera de la
+consulta institucional.
+
 ## Frontend en el mismo origen
 
 FastAPI sirve el bundle de React compilado en `frontend/dist` (en la imagen, `TRANSPARENTES_FRONTEND_DIST_PATH=/app/frontend-dist`). Las rutas que no son archivos del bundle devuelven `index.html`, salvo las de la API (`/v1`, `/health`, `/openapi.json`, `/docs` y `/redoc`), que responden `404 not_found` con el formato de error del contrato. Esa ruta de respaldo no forma parte del contrato OpenAPI. Sin bundle compilado, el servicio funciona solo como API.
@@ -93,3 +113,13 @@ registro y las alertas direccionales del apoyo. Una alerta pendiente suma a
 `open_alerts`. La contraparte se describe por municipio y programa. Las fechas
 `registered_at` y `updated_at` corresponden al primer y último evento registrados.
 Para IDs inexistentes o de otra organización, la respuesta es 404.
+
+## Evidencia de entregas
+
+`POST /v1/supports/{id}/events/{event_id}/evidence` recibe un archivo multipart (`file`) de la entidad dueña del apoyo, solo en eventos `delivered` o `corrected`; en otro tipo de evento responde `409 invalid_transition`. El tipo se decide por la firma del archivo (`%PDF-`, JPEG o PNG) y nunca por el `Content-Type` o el nombre: un archivo con otra firma, o vacío, responde `422 invalid_request`. El máximo es 5 MB (5 242 880 bytes); por encima responde `413 invalid_request`. La respuesta incluye `evidence_id`, `sha256`, `media_type`, `size_bytes` y `uploaded_at`. Subir otra vez el mismo archivo al mismo evento devuelve el registro existente.
+
+El archivo se guarda en `TRANSPARENTES_EVIDENCE_PATH` (en la imagen, `/var/lib/transparentes/evidence`, dentro del volumen persistente) con su `sha256` como nombre, de forma atómica y fuera de SQLite. La tabla `delivery_evidence` lo enlaza con el evento. `canonical_event_v1` y la cadena de hashes no cambian: la evidencia respalda una entrega, pero no forma parte de su historial firmado.
+
+`GET /v1/supports/{id}/events/{event_id}/evidence/{evidence_id}` entrega el archivo solo a la entidad dueña, con `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` y `Cache-Control: no-store`. Antes de servirlo recalcula el SHA-256; si el archivo falta o no coincide, responde `503 unavailable` y no lo entrega. Otra entidad recibe `404 not_found`, igual que con cualquier apoyo ajeno.
+
+El titular ve en `GET /v1/me/supports/{case_id}` (y en `lookup`) `evidence_count` y `evidence_sha256`, nunca los archivos ni sus identificadores.

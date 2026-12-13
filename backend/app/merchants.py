@@ -2,14 +2,16 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from hashlib import sha256
 from secrets import token_urlsafe
+from typing import Annotated
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.config import Settings
 from app.errors import ApiError
+from app.evidence import evidence_hashes
 from app.identity import SyntheticIdentity, identity_key, merchant_id_by_identity
 from app.support_models import Municipality, Status, SupportType, VisibleEvent
 from app.supports import insert_event
@@ -26,6 +28,9 @@ class OwnSupport(BaseModel):
     support_type: SupportType
     status: Status
     events: list[VisibleEvent]
+    # Holders see how many files back their deliveries and their fingerprints, never the files.
+    evidence_count: Annotated[int, Field(ge=0)] = 0
+    evidence_sha256: list[str] = []
 
 
 def token_digest(token: str) -> str:
@@ -98,7 +103,11 @@ def private_history(connection: Connection, support: Mapping) -> OwnSupport:
         """),
         support,
     ).mappings()
-    return OwnSupport.model_validate(dict(support, events=[dict(event) for event in events]))
+    hashes = evidence_hashes(connection, support["id"])
+    return OwnSupport.model_validate(dict(
+        support, events=[dict(event) for event in events],
+        evidence_count=len(hashes), evidence_sha256=hashes,
+    ))
 
 
 def confirm_delivery(connection: Connection, support: Mapping) -> VisibleEvent:

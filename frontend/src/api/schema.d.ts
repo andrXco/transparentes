@@ -166,6 +166,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/supports/{id}/events/{event_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjuntar evidencia a un evento de entrega
+         * @description Solo la entidad dueña del apoyo, en eventos delivered o corrected. Se verifica la firma del archivo (PDF, JPEG o PNG), no el Content-Type declarado. El archivo se guarda en el volumen persistente con su SHA-256 como nombre. Repetir el mismo archivo en el mismo evento devuelve el registro existente. canonical_event_v1 y la cadena de hashes no cambian.
+         */
+        post: operations["attachDeliveryEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/supports/{id}/events/{event_id}/evidence/{evidence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                event_id: components["parameters"]["EventId"];
+                evidence_id: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Descargar una evidencia como adjunto
+         * @description Solo la entidad dueña del apoyo. Responde con Content-Disposition attachment, X-Content-Type-Options nosniff y Cache-Control no-store. Si el archivo guardado ya no coincide con su SHA-256, no se entrega.
+         */
+        get: operations["getDeliveryEvidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/supports/{id}/duplicate-check": {
         parameters: {
             query?: never;
@@ -179,6 +226,29 @@ export interface paths {
         put?: never;
         /** Comprobar posible duplicidad con información mínima */
         post: operations["checkSupportDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/supports/{id}/duplicate-alerts/{alert_id}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                alert_id: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolver una alerta de posible duplicidad del caso autorizado (D1)
+         * @description Registra la decisión de la entidad titular con su motivo, quién resolvió y cuándo, igual que el comando institucional. La alerta es auxiliar: no decide elegibilidad ni fraude. Una alerta ajena o inexistente devuelve 404 y una alerta ya resuelta devuelve 409.
+         */
+        post: operations["resolveDuplicateAlert"];
         delete?: never;
         options?: never;
         head?: never;
@@ -233,7 +303,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Listar reportes de los municipios habilitados para la credencial */
+        get: operations["listReports"];
         put?: never;
         /**
          * Recibir un reporte ciudadano y devolver acuse
@@ -289,6 +360,14 @@ export interface components {
                 /** @enum {unknown} */
                 code: "unauthenticated" | "forbidden" | "not_found" | "invalid_request" | "invalid_transition" | "duplicate_review_required" | "origin_conflict" | "already_registered" | "unavailable";
             };
+        };
+        DeliveryEvidence: {
+            evidence_id: components["schemas"]["UUID"];
+            sha256: string;
+            /** @enum {unknown} */
+            media_type: "application/pdf" | "image/jpeg" | "image/png";
+            size_bytes: number;
+            uploaded_at: components["schemas"]["Timestamp"];
         };
         /** Format: uuid */
         UUID: string;
@@ -397,6 +476,10 @@ export interface components {
             /** @enum {unknown} */
             status: "registered" | "under_review" | "approved" | "delivered" | "rejected";
             events: components["schemas"]["VisibleEvent"][];
+            /** @description Número de evidencias adjuntas a las entregas del caso */
+            evidence_count?: number;
+            /** @description Huellas SHA-256 de las evidencias. El titular nunca recibe los archivos. */
+            evidence_sha256?: string[];
         };
         SummaryCell: {
             municipality: components["schemas"]["Municipality"];
@@ -519,6 +602,22 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description El archivo supera el tamaño máximo */
+        TooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "invalid_request"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Servicio requerido temporalmente indisponible */
         Unavailable: {
             headers: {
@@ -539,6 +638,7 @@ export interface components {
     parameters: {
         SupportId: components["schemas"]["UUID"];
         CaseId: components["schemas"]["UUID"];
+        EventId: components["schemas"]["UUID"];
         Municipality: components["schemas"]["Municipality"];
         Period: components["schemas"]["Period"];
     };
@@ -922,6 +1022,75 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    attachDeliveryEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                event_id: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description PDF
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Evidencia guardada o recuperada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryEvidence"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["TooLarge"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getDeliveryEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                event_id: components["parameters"]["EventId"];
+                evidence_id: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo de evidencia */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
     checkSupportDuplicates: {
         parameters: {
             query?: never;
@@ -960,6 +1129,66 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Invalid"];
+        };
+    };
+    resolveDuplicateAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+                alert_id: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Apoyo compatible verificado con la entidad privada"
+                 *     }
+                 */
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Estado de duplicidad del caso tras registrar la resolución */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": "clear",
+                     *       "alerts": [
+                     *         {
+                     *           "alert_id": "7d2f0c3e-5b8a-4e1f-9c6d-2a4b8e0f1c3d",
+                     *           "reason_code": "possible_duplicate",
+                     *           "status": "resolved"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        /** @enum {unknown} */
+                        status: "clear" | "review_required";
+                        alerts: {
+                            alert_id: components["schemas"]["UUID"];
+                            reason_code: string;
+                            /** @enum {unknown} */
+                            status: "pending" | "resolved";
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Unavailable"];
         };
     };
     getOwnSupport: {
@@ -1013,6 +1242,36 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    listReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reportes recibidos. Sin municipios habilitados, la lista está vacía. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        receipt_id: components["schemas"]["UUID"];
+                        category: string;
+                        description: string;
+                        /** @enum {string} */
+                        municipality: "66001" | "76001" | "17001";
+                        case_reference: string | null;
+                        /** @constant */
+                        status: "received";
+                    }[];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
     submitReport: {
         parameters: {
             query?: never;
@@ -1025,12 +1284,16 @@ export interface operations {
                 /**
                  * @example {
                  *       "category": "seguimiento",
-                 *       "description": "Solicito información sobre la jornada de prueba."
+                 *       "description": "Solicito información sobre la jornada de prueba.",
+                 *       "municipality": "66001"
                  *     }
                  */
                 "application/json": {
                     category: string;
                     description: string;
+                    /** @enum {string} */
+                    municipality: "66001" | "76001" | "17001";
+                    case_reference?: string | null;
                 };
             };
         };
@@ -1047,6 +1310,15 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+            /** @description Límite global de reportes alcanzado */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getPublicSummary: {

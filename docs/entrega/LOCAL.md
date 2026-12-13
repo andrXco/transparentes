@@ -32,6 +32,14 @@ docker compose down
 
 `docker compose down` detiene el entorno y conserva el volumen. Usa `docker compose up --build --wait` después de actualizar la rama para reconstruir la imagen y aplicar nuevas migraciones.
 
+Las evidencias de entrega (#88) se guardan en el mismo volumen, en `/var/lib/transparentes/evidence` (`TRANSPARENTES_EVIDENCE_PATH`). Un volumen creado antes de #88 no tiene ese directorio, y el servicio, que corre como usuario sin privilegios, no puede crearlo: la subida responde `503 unavailable`. Créalo una sola vez:
+
+```sh
+docker compose run --rm --no-deps -u 0 --cap-add CHOWN --cap-add FOWNER --entrypoint install api -d -o 10001 -g 10001 -m 0750 /var/lib/transparentes/evidence
+```
+
+Un volumen nuevo ya lo trae creado desde la imagen.
+
 La migración inicial crea las tablas de municipios, entidades, programas e identidad seudónima, y registra el código DIVIPOLA de Pereira.
 
 ## Cargar los fixtures de Pereira
@@ -45,6 +53,13 @@ docker compose exec api python -m app.cli demo seed --city 66001
 Imprime un resumen por fuente y las filas que hay que revisar o reintentar, sin identidades. La primera carga crea 7 apoyos y rechaza una fila; repetirla deja los apoyos sin cambios. En modo nativo, ejecuta `uv run --locked --offline python -m app.cli demo seed --city 66001` desde `backend/`.
 
 ## Arranque nativo en Windows
+
+Para consultar reportes en la demo, configura las credenciales en
+`TRANSPARENTES_INSTITUTION_CREDENTIALS` con un token aleatorio distinto por
+actor. Asigna `"municipalities":["66001"]` a la credencial de
+`alcaldia-pereira`, `"municipalities":["76001"]` a la de `alcaldia-cali`
+y `"municipalities":["17001"]` a la de `alcaldia-manizales`.
+Sin ese campo, la credencial recibe una lista vacía de reportes.
 
 El [issue #1](https://github.com/andrXco/transparentes/issues/1) también se puede verificar con Python 3.12 a 3.14 y `uv` instalados. Desde la raíz, ejecuta en PowerShell:
 

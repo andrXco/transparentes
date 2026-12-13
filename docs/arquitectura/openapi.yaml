@@ -268,6 +268,57 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
         '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{id}/events/{event_id}/evidence:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+      - {$ref: '#/components/parameters/EventId'}
+    post:
+      operationId: attachDeliveryEvidence
+      summary: Adjuntar evidencia a un evento de entrega
+      description: Solo la entidad dueña del apoyo, en eventos delivered o corrected. Se verifica la firma del archivo (PDF, JPEG o PNG), no el Content-Type declarado. El archivo se guarda en el volumen persistente con su SHA-256 como nombre. Repetir el mismo archivo en el mismo evento devuelve el registro existente. canonical_event_v1 y la cadena de hashes no cambian.
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: PDF, JPEG o PNG de hasta 5 MB (5 242 880 bytes)}
+      responses:
+        '201':
+          description: Evidencia guardada o recuperada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeliveryEvidence'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{id}/events/{event_id}/evidence/{evidence_id}:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+      - {$ref: '#/components/parameters/EventId'}
+      - {name: evidence_id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    get:
+      operationId: getDeliveryEvidence
+      summary: Descargar una evidencia como adjunto
+      description: Solo la entidad dueña del apoyo. Responde con Content-Disposition attachment, X-Content-Type-Options nosniff y Cache-Control no-store. Si el archivo guardado ya no coincide con su SHA-256, no se entrega.
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Archivo de evidencia
+          content:
+            application/pdf: {schema: {type: string, format: binary}}
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /v1/supports/{id}/duplicate-check:
     parameters:
       - {$ref: '#/components/parameters/SupportId'}
@@ -298,6 +349,57 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports/{id}/duplicate-alerts/{alert_id}/resolution:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+      - name: alert_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/UUID'}
+    post:
+      operationId: resolveDuplicateAlert
+      summary: Resolver una alerta de posible duplicidad del caso autorizado (D1)
+      description: >-
+        Registra la decisión de la entidad titular con su motivo, quién resolvió y cuándo, igual que el
+        comando institucional. La alerta es auxiliar: no decide elegibilidad ni fraude. Una alerta ajena o
+        inexistente devuelve 404 y una alerta ya resuelta devuelve 409.
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 500}
+            example: {reason: Apoyo compatible verificado con la entidad privada}
+      responses:
+        '200':
+          description: Estado de duplicidad del caso tras registrar la resolución
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, alerts]
+                properties:
+                  status: {enum: [clear, review_required]}
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      required: [alert_id, reason_code, status]
+                      properties:
+                        alert_id: {$ref: '#/components/schemas/UUID'}
+                        reason_code: {type: string}
+                        status: {enum: [pending, resolved]}
+              example: {status: clear, alerts: [{alert_id: 7d2f0c3e-5b8a-4e1f-9c6d-2a4b8e0f1c3d, reason_code: possible_duplicate, status: resolved}]}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /v1/me/supports/{case_id}:
     parameters:
       - {$ref: '#/components/parameters/CaseId'}
@@ -344,11 +446,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [category, description]
+              required: [category, description, municipality]
+              additionalProperties: false
               properties:
                 category: {type: string, minLength: 1, maxLength: 40}
                 description: {type: string, minLength: 1, maxLength: 1000}
-            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.'}
+                municipality: {type: string, enum: ['66001', '76001', '17001']}
+                case_reference: {type: [string, 'null'], minLength: 1, maxLength: 64}
+            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.', municipality: '66001'}
       responses:
         '201':
           description: Acuse del reporte
@@ -356,6 +461,33 @@ paths:
             application/json:
               schema: {type: object, required: [receipt_id], properties: {receipt_id: {$ref: '#/components/schemas/UUID'}}}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429':
+          description: Límite global de reportes alcanzado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    get:
+      operationId: listReports
+      summary: Listar reportes de los municipios habilitados para la credencial
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Reportes recibidos. Sin municipios habilitados, la lista está vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [receipt_id, category, description, municipality, case_reference, status]
+                  properties:
+                    receipt_id: {$ref: '#/components/schemas/UUID'}
+                    category: {type: string}
+                    description: {type: string}
+                    municipality: {type: string, enum: ['66001', '76001', '17001']}
+                    case_reference: {type: [string, 'null']}
+                    status: {const: received}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
   /v1/public/summary:
     get:
       operationId: getPublicSummary
@@ -425,6 +557,7 @@ components:
   parameters:
     SupportId: {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
     CaseId: {name: case_id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    EventId: {name: event_id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
     Municipality: {name: municipality, in: query, schema: {$ref: '#/components/schemas/Municipality'}}
     Period: {name: period, in: query, schema: {$ref: '#/components/schemas/Period'}}
   responses:
@@ -469,6 +602,12 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}
           example: {error: {code: invalid_request}}
+    TooLarge:
+      description: El archivo supera el tamaño máximo
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: invalid_request}}
     Unavailable:
       description: Servicio requerido temporalmente indisponible
       content:
@@ -487,6 +626,15 @@ components:
           required: [code]
           properties:
             code: {enum: [unauthenticated, forbidden, not_found, invalid_request, invalid_transition, duplicate_review_required, origin_conflict, already_registered, unavailable]}
+    DeliveryEvidence:
+      type: object
+      required: [evidence_id, sha256, media_type, size_bytes, uploaded_at]
+      properties:
+        evidence_id: {$ref: '#/components/schemas/UUID'}
+        sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        media_type: {enum: [application/pdf, image/jpeg, image/png]}
+        size_bytes: {type: integer, minimum: 1, maximum: 5242880}
+        uploaded_at: {$ref: '#/components/schemas/Timestamp'}
     UUID: {type: string, format: uuid}
     Municipality: {type: string, pattern: '^[0-9]{5}$', examples: ['66001']}
     Period: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
@@ -622,6 +770,11 @@ components:
         events:
           type: array
           items: {$ref: '#/components/schemas/VisibleEvent'}
+        evidence_count: {type: integer, minimum: 0, description: Número de evidencias adjuntas a las entregas del caso}
+        evidence_sha256:
+          type: array
+          description: Huellas SHA-256 de las evidencias. El titular nunca recibe los archivos.
+          items: {type: string, pattern: '^[0-9a-f]{64}$'}
     SummaryCell:
       type: object
       required: [municipality, period, support_type, count, amount_cop]

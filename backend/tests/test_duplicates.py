@@ -201,3 +201,64 @@ def test_cli_resolution_requires_owning_institution_and_preserves_audit(pilot, m
         ).fetchone()
         assert (reason, actor) == ("Revisión institucional", "test-agent")
         assert datetime.fromisoformat(resolved_at)
+
+
+def test_http_resolution_reuses_review_and_unblocks_delivery(pilot, policy):
+    api = create_app(pilot, delivery_review=DuplicateReview(policy))
+    with TestClient(api) as client:
+        support_id = create_cases(client, pilot)
+        approve(client, support_id)
+        assert post_event(client, support_id, "delivered", amount_cop=100).status_code == 409
+        with connect(pilot.sqlite_path) as connection:
+            alert_id, = connection.execute(
+                "SELECT id FROM duplicate_alert WHERE support_id = ?", (support_id,)
+            ).fetchone()
+            other_alert, other_support = connection.execute(
+                "SELECT id, support_id FROM duplicate_alert WHERE support_id != ?", (support_id,)
+            ).fetchone()
+        route = f"/v1/supports/{support_id}/duplicate-alerts/{alert_id}/resolution"
+        body = {"reason": "  Apoyo compatible verificado  "}
+
+        assert client.post(route, json=body).status_code == 401
+        assert client.post(route, json=body, headers=PRIVATE).json() == {"error": {"code": "not_found"}}
+        assert client.post(route, json={"reason": " "}, headers=MUNICIPAL).status_code == 422
+        assert client.post(route, json={**body, "decision": "fraud"}, headers=MUNICIPAL).status_code == 422
+        foreign = f"/v1/supports/{support_id}/duplicate-alerts/{other_alert}/resolution"
+        assert client.post(foreign, json=body, headers=MUNICIPAL).status_code == 404
+        unknown = f"/v1/supports/{support_id}/duplicate-alerts/00000000-0000-4000-8000-000000000000/resolution"
+        assert client.post(unknown, json=body, headers=MUNICIPAL).status_code == 404
+
+        resolved = client.post(route, json=body, headers=MUNICIPAL)
+        assert resolved.status_code == 200, resolved.text
+        assert resolved.json() == {
+            "status": "clear",
+            "alerts": [{"alert_id": alert_id, "reason_code": "possible_duplicate", "status": "resolved"}],
+        }
+        repeated = client.post(route, json={"reason": "Overwrite"}, headers=MUNICIPAL)
+        assert repeated.status_code == 409
+        assert repeated.json() == {"error": {"code": "invalid_transition"}}
+
+        with connect(pilot.sqlite_path) as connection:
+            reason, actor, resolved_at = connection.execute(
+                "SELECT resolution, resolved_by, resolved_at FROM duplicate_alert WHERE id = ?", (alert_id,)
+            ).fetchone()
+            assert reason == "Apoyo compatible verificado"
+            assert actor == "test-agent"  # actor_id of the municipal credential in conftest
+            assert datetime.fromisoformat(resolved_at)
+            # The other entity's alert stays pending: each owner resolves its own side.
+            assert connection.execute(
+                "SELECT resolution FROM duplicate_alert WHERE id = ?", (other_alert,)
+            ).fetchone() == (None,)
+            assert connection.execute(
+                "SELECT count(*) FROM support_event WHERE support_id = ? AND type = 'delivered'", (support_id,)
+            ).fetchone() == (0,)
+        assert other_support != support_id
+        assert post_event(client, support_id, "delivered", amount_cop=100).status_code == 201
+
+
+def test_http_resolution_without_duplicate_review_is_unavailable(pilot):
+    api = create_app(pilot, delivery_review=lambda *_: True)
+    with TestClient(api) as client:
+        support_id = client.post("/v1/supports", json=EXAMPLE, headers=MUNICIPAL).json()["id"]
+        route = f"/v1/supports/{support_id}/duplicate-alerts/00000000-0000-4000-8000-000000000000/resolution"
+        assert client.post(route, json={"reason": "x"}, headers=MUNICIPAL).status_code == 503

@@ -1,0 +1,17 @@
+name: transparentes-${TRANSPARENTES_ENVIRONMENT:?Set the deployment environment}
+
+services:
+  api:
+    extends:
+      file: compose.yaml
+      service: api
+    build: !reset null
+    image: ${TRANSPARENTES_IMAGE:?Set the GHCR image reference}
+    ports: !override
+      - "127.0.0.1:${TRANSPARENTES_PORT:?Set the environment port}:8000"
+    env_file: !override
+      - ./.env.${TRANSPARENTES_ENVIRONMENT}
+
+volumes:
+  sqlite-data:
+    name: transparentes-${TRANSPARENTES_ENVIRONMENT}-sqlite

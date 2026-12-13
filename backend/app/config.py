@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, m
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+PilotMunicipality = Literal["66001", "76001", "17001"]
 
 
 class InstitutionalCredential(BaseModel):
@@ -15,6 +16,7 @@ class InstitutionalCredential(BaseModel):
     actor_id: Annotated[str, Field(min_length=1, max_length=64)]
     organization_id: Annotated[str, Field(min_length=1, max_length=64)]
     token: Annotated[SecretStr, Field(min_length=32, max_length=256)]
+    municipalities: list[PilotMunicipality] = Field(default_factory=list)
 
 
 SUPPRESSION_THRESHOLD = 5
@@ -45,6 +47,7 @@ class Settings(BaseSettings):
     croma_api_key: Annotated[SecretStr, Field(min_length=16)] | None = None
     socrata_app_token: SecretStr | None = None
     frontend_dist_path: Path = Path("../frontend/dist")
+    evidence_path: Path = Path("data/evidence")
 
     @field_validator("institution_credentials")
     @classmethod
@@ -72,3 +75,7 @@ class Settings(BaseSettings):
     @property
     def frontend_dist(self) -> Path:
         return (BACKEND_DIR / self.frontend_dist_path).resolve()
+
+    @property
+    def evidence_dir(self) -> Path:
+        return (BACKEND_DIR / self.evidence_path).resolve()

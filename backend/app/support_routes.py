@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.config import InstitutionalCredential
-from app.duplicates import DuplicateCheck, DuplicateReview
+from app.duplicates import AlertResolutionInput, DuplicateCheck, DuplicateReview
 from app.errors import ApiError, error_responses
 from app.institution_auth import institution_actor
 from app.support_models import (
@@ -67,6 +67,29 @@ def check_duplicates(id: UUID, actor: Actor, request: Request) -> DuplicateCheck
         support = support_for_institution(connection, str(id), actor.organization_id)
         if not isinstance(review, DuplicateReview):
             raise ApiError(503, "unavailable")
+        return review.check(connection, support["id"])
+
+
+@router.post(
+    "/{id}/duplicate-alerts/{alert_id}/resolution",
+    operation_id="resolveDuplicateAlert",
+    responses=error_responses(401, 404, 409, 422, 503),
+)
+def resolve_duplicate_alert(
+    id: UUID, alert_id: UUID, data: AlertResolutionInput, actor: Actor, request: Request,
+) -> DuplicateCheck:
+    review = request.app.state.delivery_review
+    with UnitOfWork(request.app.state.engine).write() as connection:
+        support = support_for_institution(connection, str(id), actor.organization_id)
+        if not isinstance(review, DuplicateReview):
+            raise ApiError(503, "unavailable")
+        resolved = review.alert_resolved(connection, support["id"], str(alert_id))
+        if resolved is None:
+            raise ApiError(404, "not_found")
+        if resolved or not review.resolve(
+            connection, support["id"], str(alert_id), actor.actor_id, data.reason
+        ):
+            raise ApiError(409, "invalid_transition")
         return review.check(connection, support["id"])
 
 
