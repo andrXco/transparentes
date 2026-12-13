@@ -52,6 +52,17 @@ Cada cifra conserva el nivel en que la publica su fuente. `city_divipola` solo i
 | Periodo | Extracto del registro actualizado el 2026-12-11T19:35:51Z |
 | Cobertura | Las 57 cámaras de comercio del país, por jurisdicción de cámara |
 
+## Verificación de Cali y Manizales (#59)
+
+El `source_as_of` de Croma conserva el valor que registró @Jei55on en la [captura original del 13 de diciembre de 2026](https://github.com/andrXco/transparentes/pull/29). La verificación de #59 se hizo directamente con los anexos oficiales del DANE y con consultas de conteo al RUES. No se volvió a consultar Croma en vivo.
+
+| Indicador | Cali | Manizales | Evidencia |
+| --- | ---: | ---: | --- |
+| TD (%) | 9,7829 | 8,0976 | Anexo GEIH de octubre de 2026, hoja `Total 23 ciudades A.M. Trim`, columna 237 (agosto a octubre), filas 74 y 131 |
+| IPM municipal (%) | 11,9 | 13,9 | Anexo censal 2018, hoja `2_IPM Mpio y Dpt`, celdas C1007 y C320 |
+| Privación por trabajo informal (%) | 75,3 | 70,4 | Anexo censal 2018, hoja `6_Privaciones IPM Dpt-Mpio`, celdas Q1008 y Q321 |
+| Matrículas activas | 107.322 | 27.252 | RUES, cámaras 08 y 20. El corte fue `2026-12-11T19:35:51Z` antes y después de ambos conteos |
+
 ## Integración con los proveedores
 
 Estado al 2026-12-13. Los snapshots de Croma se tomaron con el conector de Croma de Claude, no con un cliente HTTP del backend; el adaptador HTTP queda para #30. Las consultas del RUES se hicieron por HTTP anónimo.

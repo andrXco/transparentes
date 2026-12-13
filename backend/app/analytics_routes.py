@@ -20,6 +20,7 @@ from app.errors import ApiError, error_responses
 
 router = APIRouter(prefix="/v1/public")
 PERIOD_PATTERN = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
+PILOT_MUNICIPALITIES = frozenset({"66001", "76001", "17001"})
 # Source period types that the public contract names differently: a register extract is a monthly cut.
 PUBLIC_PERIOD_TYPES = {"register_extract": "month"}
 
@@ -70,10 +71,11 @@ def territories(
     period_type: TerritoryPeriodType | None = None,
 ) -> PublicTerritories:
     try:
-        if municipality not in (None, "66001"):
+        city = municipality if municipality is not None else "66001"
+        if city not in PILOT_MUNICIPALITIES:
             return PublicTerritories(indicators=[])
         settings = request.app.state.settings.model_copy(update={"territory_source": "snapshot"})
-        indicators = [public_indicator(record) for record in territory_context("66001", *build_providers(settings))]
+        indicators = [public_indicator(record) for record in territory_context(city, *build_providers(settings))]
         return PublicTerritories(indicators=[
             indicator for indicator in indicators
             if (period is None or indicator.period == period)
