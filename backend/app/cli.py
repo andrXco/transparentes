@@ -30,7 +30,7 @@ from app.supports import append_event, support_for_institution
 from app.unit_of_work import UnitOfWork
 
 FIXTURES_DIR = BACKEND_DIR / "fixtures"
-CITIES = {"66001": "pereira"}
+CITIES = {"66001": "pereira", "76001": "cali", "17001": "manizales"}
 CATALOG = "programas.csv"
 SOURCES = ("municipal.csv", "privada.csv")
 DELIVERIES = "entregas.csv"
