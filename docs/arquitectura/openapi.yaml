@@ -19,13 +19,13 @@ paths:
   /v1/merchants:
     post:
       operationId: registerMerchant
-      summary: Registrar una identidad ficticia y emitir su credencial
+      summary: Registrar una identidad ficticia, su caracterización mínima opcional y emitir su credencial
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/Identity'}
-            example: {country: CO, document_type: CC, document_number: DEMO-PEREIRA-01}
+            schema: {$ref: '#/components/schemas/MerchantRegistrationInput'}
+            example: {country: CO, document_type: CC, document_number: DEMO-PEREIRA-01, municipality: '66001', economic_activity: street_vending}
       responses:
         '201':
           description: Registro creado. Guardar la credencial, que se emite una sola vez.
@@ -94,6 +94,32 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/me/supports:
+    post:
+      operationId: createOwnSupport
+      summary: Iniciar una solicitud de apoyo desde el canal ciudadano
+      description: >-
+        Crea un apoyo en estado `registered` para el titular de la credencial. El programa y la
+        entidad receptora se resuelven por la configuración del municipio; el cliente no los envía.
+        Cada titular puede tener como máximo tres solicitudes ciudadanas abiertas
+        (`registered` o `under_review`).
+      security: [{MerchantBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CitizenSupportInput'}
+            example: {municipality: '66001', support_type: insumos}
+      responses:
+        '201':
+          description: Solicitud registrada; `case_id` identifica el caso ante el titular
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnSupport'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
         '503': {$ref: '#/components/responses/Unavailable'}
   /v1/me/supports/{case_id}/lookup:
     parameters:
@@ -596,6 +622,7 @@ components:
             duplicate: {value: {error: {code: duplicate_review_required}}}
             origin: {value: {error: {code: origin_conflict}}}
             registration: {value: {error: {code: already_registered}}}
+            open_requests: {value: {error: {code: open_request_limit}}}
     Invalid:
       description: Entrada inválida
       content:
@@ -648,6 +675,26 @@ components:
         country: {type: string, pattern: '^[A-Z]{2}$', examples: [CO]}
         document_type: {type: string, pattern: '^[A-Z0-9]{1,12}$', examples: [CC]}
         document_number: {type: string, pattern: '^DEMO-[A-Z0-9-]{1,59}$'}
+    PilotMunicipality: {type: string, enum: ['66001', '76001', '17001'], description: DIVIPOLA de Pereira, Cali o Manizales}
+    EconomicActivity:
+      type: string
+      enum: [street_vending, personal_services, artisan_production]
+      description: Venta ambulante, servicios personales o producción artesanal (pantalla 02)
+    MerchantRegistrationInput:
+      description: Identidad ficticia más una caracterización mínima opcional. No admite datos sensibles.
+      allOf:
+        - {$ref: '#/components/schemas/Identity'}
+        - type: object
+          properties:
+            municipality: {$ref: '#/components/schemas/PilotMunicipality'}
+            economic_activity: {$ref: '#/components/schemas/EconomicActivity'}
+    CitizenSupportInput:
+      type: object
+      additionalProperties: false
+      required: [municipality, support_type]
+      properties:
+        municipality: {$ref: '#/components/schemas/PilotMunicipality'}
+        support_type: {type: string, enum: [bono, insumos, capacitacion]}
     Source:
       type: object
       required: [organization_id, system, external_id]

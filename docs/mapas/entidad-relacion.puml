@@ -32,6 +32,13 @@ entity merchant {
   UNIQUE (key_version, hmac_digest)
 }
 
+entity merchant_profile {
+  * merchant_id : UUID <<PK, FK>>
+  --
+  municipality : char(5)
+  economic_activity : text
+}
+
 entity support {
   * id : UUID <<PK>>
   --
@@ -100,6 +107,7 @@ organization ||--o{ source_record : aporta
 municipality ||--o{ support : lugar del caso
 municipality ||--o{ source_record : origen
 program ||--o{ support : clasifica
+merchant ||--o| merchant_profile : caracterización
 merchant ||--o{ support : titular
 merchant ||--o{ source_record : identidad
 support |o--o{ source_record : procedencia

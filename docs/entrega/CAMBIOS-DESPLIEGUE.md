@@ -2,7 +2,7 @@
 
 Registro vivo para quien despliega en Railway (staging y entrega final; decisión de @andrXco del 2026-12-13). El supervisor lo actualiza en cada integración que cambie migraciones, variables de entorno, contratos de API, volúmenes o dependencias. Es complemento de [DESPLIEGUE.md](DESPLIEGUE.md) y no repite su contenido.
 
-## Estado de `main` (corte: PR #91)
+## Estado de `main` (corte: PR #94)
 
 **Imagen:** `ghcr.io/andrxco/transparentes:edge` y `:sha-<commit>`. Es un único servicio: FastAPI más el bundle de Vite, en el mismo origen. Al arrancar ejecuta `alembic upgrade head` y luego `uvicorn` en el puerto 8000.
 
@@ -13,8 +13,8 @@ Registro vivo para quien despliega en Railway (staging y entrega final; decisió
 | 0001–0006 y `duplicate_alerts` | — | Base | Modelo operativo, eventos con hash encadenado y alertas D1 |
 | `0008` | 0006 | PR #74 (#68) | Tabla `citizen_report` (reportes ciudadanos) |
 | `0010` | 0008 | PR #90 (#88) | Tabla `delivery_evidence` (metadatos de adjuntos) |
-| *pendiente* | 0010 | #67 | Solicitud ciudadana y caracterización mínima (`0011` reservada) |
-| *pendiente* | la de #67 | #89 | Asignación auditable de funcionarios |
+| `0011` | 0010 | PR #94 (#67) | Tabla `merchant_profile` (caracterización opcional del comerciante) |
+| *pendiente* | 0011 | #89 | Asignación auditable de funcionarios (`0012` reservada) |
 
 Las revisiones 0007 y 0009 no existen; la numeración salta a propósito.
 
@@ -33,6 +33,7 @@ Sin volumen persistente se pierden la base y los adjuntos en cada despliegue.
 | `TRANSPARENTES_IDENTITY_KEY` | Sí | Clave HMAC de al menos 32 caracteres. **Secreta.** Distinta por entorno, porque cambiarla impide reconocer identidades ya registradas. |
 | `TRANSPARENTES_IDENTITY_KEY_VERSION` | No (1) | Súbela solo si rotas la clave. |
 | `TRANSPARENTES_INSTITUTION_CREDENTIALS` | Sí, para el uso institucional | JSON con `actor_id`, `organization_id`, `token` (32 caracteres como mínimo, **secreto**) y `municipalities` (desde la PR #74: DIVIPOLA 66001, 76001 o 17001; sin municipios no se leen reportes). Las organizaciones de la demo son `alcaldia-pereira`, `alcaldia-cali` y `alcaldia-manizales`. |
+| `TRANSPARENTES_CITIZEN_PROGRAMS` | Sí, para la solicitud ciudadana (desde la PR #94) | JSON que asigna a cada municipio su programa receptor. Demo: `{"66001":"reactivacion-pereira","76001":"reactivacion-cali","17001":"reactivacion-manizales"}`. La organización dueña del programa necesita una credencial institucional que cubra ese municipio. Sin este valor, `POST /v1/me/supports` responde `503`. No es secreta. |
 | `TRANSPARENTES_CHECKPOINT_PUBLIC_KEY` | No | Clave pública Ed25519 en hexadecimal (D12). Nunca la privada. |
 | `TRANSPARENTES_DATABASE_PATH` y `TRANSPARENTES_EVIDENCE_PATH` | Ya definidas en la imagen | Deben apuntar dentro del volumen. |
 | `TRANSPARENTES_FRONTEND_DIST_PATH` | Ya definida en la imagen | Bundle compilado. |
@@ -59,7 +60,8 @@ La carga es idempotente: repetirla no crea efectos nuevos (#72). Sin `analytics 
 - `POST /v1/reports` y `GET /v1/reports` (#68)
 - `POST /v1/supports/{id}/events/{event_id}/evidence` y su descarga (#88)
 - `POST /v1/supports/{id}/duplicate-alerts/{alert_id}/resolution` (#66)
-- Pendientes: `GET /v1/integrity` (#69), `POST /v1/me/supports` (#67) y la asignación (#89)
+- `POST /v1/me/supports` y el registro con caracterización opcional (#67)
+- Pendientes: `GET /v1/integrity` (#69) y la asignación (#89)
 
 ### Dependencias nuevas
 
