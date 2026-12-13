@@ -40,16 +40,35 @@ def register_merchant(
         raise ApiError(409, "already_registered")
 
     merchant_id = uuid4()
-    access_token = token_urlsafe(32)
     connection.execute(
         text("INSERT INTO merchant (id, identity_digest, key_version) VALUES (:id, :digest, :version)"),
         {"id": str(merchant_id), "digest": fingerprint, "version": key_version},
     )
+    return issue_merchant_access(connection, merchant_id)
+
+
+def issue_merchant_access(connection: Connection, merchant_id: UUID) -> MerchantRegistration:
+    access_token = token_urlsafe(32)
     connection.execute(
         text("INSERT INTO merchant_access (merchant_id, token_digest) VALUES (:id, :digest)"),
         {"id": str(merchant_id), "digest": token_digest(access_token)},
     )
     return MerchantRegistration(merchant_id=merchant_id, access_token=access_token)
+
+
+def verify_support_identity(
+    connection: Connection, support: Mapping, identity: SyntheticIdentity, settings: Settings,
+) -> None:
+    version, fingerprint = identity_key(identity, settings)
+    match = connection.execute(
+        text("""
+            SELECT 1 FROM merchant
+            WHERE id = :id AND key_version = :version AND identity_digest = :digest
+        """),
+        {"id": support["merchant_id"], "version": version, "digest": fingerprint},
+    ).scalar_one_or_none()
+    if match is None:
+        raise ApiError(404, "not_found")
 
 
 def own_support(connection: Connection, case_id: UUID, token: str) -> Mapping:

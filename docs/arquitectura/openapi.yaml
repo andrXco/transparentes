@@ -41,6 +41,82 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
         '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{case_id}/merchant-claim:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    post:
+      operationId: issueMerchantClaimCode
+      summary: Emitir código tras la verificación presencial de titularidad
+      security: [{InstitutionBearer: []}]
+      responses:
+        '201':
+          description: Código de un solo uso para entregar al titular
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expires_at]
+                properties:
+                  code: {type: string}
+                  expires_at: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/merchants/claim:
+    post:
+      operationId: redeemMerchantClaimCode
+      summary: Canjear el código por la primera credencial privada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [case_id, country, document_type, document_number]
+              properties:
+                case_id: {$ref: '#/components/schemas/UUID'}
+                country: {type: string, pattern: '^[A-Z]{2}$'}
+                document_type: {type: string, pattern: '^[A-Z0-9]{1,12}$'}
+                document_number: {type: string, pattern: '^DEMO-[A-Z0-9-]{1,59}$'}
+                code: {type: string, maxLength: 256}
+      responses:
+        '201':
+          description: Credencial emitida una sola vez
+          content:
+            application/json:
+              schema:
+                $ref: '#/paths/~1v1~1merchants/post/responses/201/content/application~1json/schema'
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429':
+          description: Límite de intentos excedido
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/me/supports/{case_id}/lookup:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    post:
+      operationId: lookupOwnSupport
+      summary: Consultar un caso con su identificador, documento y credencial
+      security: [{MerchantBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Identity'}
+      responses:
+        '200':
+          description: Estado del apoyo e historial visible
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnSupport'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /v1/imports:
     post:
       operationId: importSupports
