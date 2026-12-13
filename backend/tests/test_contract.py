@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from fastapi.testclient import TestClient
 from openapi_spec_validator import validate
 from openapi_spec_validator.readers import read_from_filename
 
@@ -22,3 +23,15 @@ def test_openapi_contract_and_served_operations():
             assert actual["operationId"] == expected["operationId"]
             assert actual.get("security", []) == expected.get("security", [])
             assert set(actual["responses"]) == set(expected["responses"])
+
+
+def test_local_health_and_openapi_endpoints(pilot):
+    with TestClient(create_app(pilot)) as client:
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.json() == {"status": "ok"}
+
+        served = client.get("/openapi.json")
+        assert served.status_code == 200
+        assert served.json()["openapi"].startswith("3.")
+        assert "/health" in served.json()["paths"]
