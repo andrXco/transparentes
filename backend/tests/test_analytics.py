@@ -228,7 +228,8 @@ def test_failed_sqlite_publish_keeps_previous_snapshot(pilot):
         engine.dispose()
 
 
-def test_seed_reconciles_before_and_after_delivery(settings):
+def test_seed_reconciles_before_and_after_delivery(settings, monkeypatch):
+    monkeypatch.setattr("app.cli.DELIVERIES", "not-used-by-import-only-test.csv")
     assert main(["demo", "seed", "--city", "66001"], settings) == 0
     assert main(["analytics", "refresh"], settings) == 0
     with connect(settings.sqlite_path) as db:
