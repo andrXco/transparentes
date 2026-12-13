@@ -2,6 +2,8 @@ services:
   api:
     build:
       context: ./backend
+      additional_contexts:
+        frontend: ./frontend
     env_file:
       - path: ./backend/.env
         required: false

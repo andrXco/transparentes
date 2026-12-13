@@ -13,6 +13,7 @@ from app.config import Settings
 from app.database import create_database_engine
 from app.duplicates import pilot_duplicate_review
 from app.errors import ApiError, error_responses, install_error_handlers
+from app.frontend import install_frontend
 from app.import_routes import router as import_router
 from app.analytics_routes import router as analytics_router
 from app.merchant_routes import router as merchant_router
@@ -65,6 +66,7 @@ def create_app(
             raise ApiError(503, "unavailable") from exc
         return Health(status="ok")
 
+    install_frontend(api, configuration.frontend_dist)
     return api
 
 

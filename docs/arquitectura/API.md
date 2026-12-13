@@ -73,8 +73,9 @@ El límite por defecto es de cinco fallos por ventana de 15 minutos.
 
 ## Reporte ciudadano
 
-`POST /v1/reports` recibe `category` y `description`. Puede incluir el
-código DIVIPOLA `municipality` y el texto `case_reference` de hasta 64
+`POST /v1/reports` requiere `category`, `description` y el código
+DIVIPOLA `municipality` (`66001`, `76001` o `17001`). Puede incluir
+el texto `case_reference` de hasta 64
 caracteres. La referencia orienta la revisión institucional. La respuesta
 `201` contiene solo el `receipt_id` del acuse.
 
@@ -89,3 +90,11 @@ referencia del caso y estado `received`. La lista incluye únicamente
 municipios asignados a esa credencial. Sin cobertura configurada devuelve
 `200` con una lista vacía. Los reportes sin municipio quedan fuera de la
 consulta institucional.
+
+## Frontend en el mismo origen
+
+FastAPI sirve el bundle de React compilado en `frontend/dist` (en la imagen, `TRANSPARENTES_FRONTEND_DIST_PATH=/app/frontend-dist`). Las rutas que no son archivos del bundle devuelven `index.html`, salvo las de la API (`/v1`, `/health`, `/openapi.json`, `/docs` y `/redoc`), que responden `404 not_found` con el formato de error del contrato. Esa ruta de respaldo no forma parte del contrato OpenAPI. Sin bundle compilado, el servicio funciona solo como API.
+
+Todas las respuestas incluyen `Content-Security-Policy` estricta (`default-src 'self'`, scripts y estilos solo del mismo origen, sin `unsafe-inline` ni `unsafe-eval`, `connect-src 'self'` y `frame-ancestors 'none'`), además de `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y `X-Frame-Options: DENY`. `/docs` y `/redoc` no reciben la CSP, porque Swagger UI y ReDoc cargan sus recursos desde un CDN. Las fuentes del frontend se empaquetan en el bundle.
+
+El cliente de `frontend/src/api/` usa tipos generados desde `openapi.yaml` (`pnpm gen:api`); la CI falla si quedan desactualizados. Guarda la credencial institucional y la del titular en `sessionStorage` y las borra al cerrar sesión. No contiene reglas de negocio.

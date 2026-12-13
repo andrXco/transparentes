@@ -12,10 +12,11 @@ Desde la raíz del repositorio, con Docker en modo de contenedores Linux y Compo
 docker compose up --build --wait
 ```
 
-La primera construcción descarga las imágenes base e instala las dependencias de `backend/uv.lock`. Al arrancar, el contenedor aplica las migraciones de Alembic y después inicia FastAPI.
+La primera construcción descarga las imágenes base, instala las dependencias de `backend/uv.lock` y compila el frontend con las de `frontend/pnpm-lock.yaml`. Compose pasa `frontend/` como contexto adicional de la construcción. Con `docker build` directo, agrega `--build-context frontend=frontend`. Al arrancar, el contenedor aplica las migraciones de Alembic y después inicia FastAPI.
 
 | Para comprobar… | Abre |
 | --- | --- |
+| Aplicación web (las diez pantallas) | [`/`](http://127.0.0.1:8000/) |
 | Salud del servicio | [`/health`](http://127.0.0.1:8000/health) |
 | Swagger UI | [`/docs`](http://127.0.0.1:8000/docs) |
 | Esquema de las rutas implementadas | [`/openapi.json`](http://127.0.0.1:8000/openapi.json) |

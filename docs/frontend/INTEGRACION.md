@@ -36,7 +36,7 @@ Columna **Estado:** ✅ implementada en `main` (verificada en el código, no sol
 | 09, 10 | Revisión y entrega | Estado de integridad | `GET /v1/integrity` | Entidad | RF05 | 🔧 #69 |
 | 10 | Registro de entrega | Entrega, corrección o resultado | `POST /v1/supports/{id}/events` | Entidad dueña | RF05 | ✅ |
 
-**Infraestructura común:** el servicio estático de FastAPI, la CSP, el API Client tipado generado desde `openapi.yaml` y la sesión en `sessionStorage` son la issue #70.
+**Infraestructura común:** el servicio estático de FastAPI, la CSP, el API Client tipado generado desde `openapi.yaml` y la sesión en `sessionStorage` son la issue #70. Estado: el montaje en el mismo origen, la CSP, el cliente tipado (`frontend/src/api/`) y la sesión en `sessionStorage` están implementados. La pantalla 07 guarda la credencial sin valor precargado, y su validación contra la API queda en #65.
 
 ## Elementos del prototipo sin respaldo en el backend
 
@@ -45,3 +45,21 @@ No se simulan. Se retiran o se muestran como no disponibles:
 - **Archivo de evidencia en la pantalla 10:** el backend registra la entrega con fecha, monto, fuente y corrección, pero no almacena archivos. Agregarlo exigiría almacenamiento y cambiar `canonical_event_v1`, que es inmutable. Es una limitación conocida del piloto.
 - **Filtro «asignado a» por funcionario en la pantalla 08:** no existe el concepto de asignación individual en el modelo, así que el filtro se retira.
 - **Datos fijos del prototipo** (lista `cases`, nombres de funcionarios, cifras del observatorio, `defaultValue="traza-demo"` y la marca `traza-identity-verified`): se sustituyen por llamadas reales al integrar cada módulo.
+
+## Estructura y propiedad de archivos (trabajo en paralelo)
+
+Cada pantalla vive en su propio archivo, para que varios workers trabajen a la vez sin editar `App.tsx`, que solo contiene el enrutador.
+
+| Archivo | Responsable | Pantallas |
+|---|---|---|
+| `src/screens/Home.tsx`, `Request.tsx`, `Received.tsx`, `Passport.tsx` | Frontend Merchant | 01–04 |
+| `src/screens/Observatory.tsx` (más el bloque público de `Home.tsx`, coordinado con Merchant) | Jeisson | 05 |
+| `src/screens/Report.tsx` | Data Engineering (después de #68) | 06 |
+| `src/screens/Login.tsx`, `Registry.tsx`, `Review.tsx`, `Delivery.tsx` | Frontend Institutional | 07–10 |
+| `src/api/`, `src/components/ui.tsx`, `src/navigation.ts`, `src/App.tsx`, `index.css` | Jeisson (infraestructura compartida) | Todas |
+
+**Reglas:**
+- Un worker solo edita sus archivos.
+- Los cambios en archivos compartidos van en una PR pequeña de Jeisson, o se piden en su PR.
+- Un componente propio de una pantalla se crea junto a ella (`src/screens/<pantalla>/...`), no en `ui.tsx`.
+- Los tipos de la API se regeneran con `pnpm gen:api`. No se editan a mano.
