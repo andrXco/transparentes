@@ -1,0 +1,859 @@
+openapi: 3.1.0
+info:
+  title: Transparentes
+  version: 0.1.0
+  description: Contrato del piloto local con datos ficticios.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Comprobar disponibilidad del servicio
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            application/json:
+              schema: {type: object, required: [status], properties: {status: {const: ok}}}
+              example: {status: ok}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/merchants:
+    post:
+      operationId: registerMerchant
+      summary: Registrar una identidad ficticia, su caracterización mínima opcional y emitir su credencial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MerchantRegistrationInput'}
+            example: {country: CO, document_type: CC, document_number: DEMO-PEREIRA-01, municipality: '66001', economic_activity: street_vending}
+      responses:
+        '201':
+          description: Registro creado. Guardar la credencial, que se emite una sola vez.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [merchant_id, access_token]
+                properties:
+                  merchant_id: {$ref: '#/components/schemas/UUID'}
+                  access_token: {type: string, minLength: 43}
+              example: {merchant_id: '1d54a15f-6645-456d-bd78-e7ad89ecbc89', access_token: 'ejemplo-sintetico-no-valido-0123456789012345'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{case_id}/merchant-claim:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    post:
+      operationId: issueMerchantClaimCode
+      summary: Emitir código tras la verificación presencial de titularidad
+      security: [{InstitutionBearer: []}]
+      responses:
+        '201':
+          description: Código de un solo uso para entregar al titular
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expires_at]
+                properties:
+                  code: {type: string}
+                  expires_at: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/merchants/claim:
+    post:
+      operationId: redeemMerchantClaimCode
+      summary: Canjear el código por la primera credencial privada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [case_id, country, document_type, document_number]
+              properties:
+                case_id: {$ref: '#/components/schemas/UUID'}
+                country: {type: string, pattern: '^[A-Z]{2}$'}
+                document_type: {type: string, pattern: '^[A-Z0-9]{1,12}$'}
+                document_number: {type: string, pattern: '^DEMO-[A-Z0-9-]{1,59}$'}
+                code: {type: string, maxLength: 256}
+      responses:
+        '201':
+          description: Credencial emitida una sola vez
+          content:
+            application/json:
+              schema:
+                $ref: '#/paths/~1v1~1merchants/post/responses/201/content/application~1json/schema'
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429':
+          description: Límite de intentos excedido
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/me/supports:
+    post:
+      operationId: createOwnSupport
+      summary: Iniciar una solicitud de apoyo desde el canal ciudadano
+      description: >-
+        Crea un apoyo en estado `registered` para el titular de la credencial. El programa y la
+        entidad receptora se resuelven por la configuración del municipio; el cliente no los envía.
+        Cada titular puede tener como máximo tres solicitudes ciudadanas abiertas
+        (`registered` o `under_review`).
+      security: [{MerchantBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CitizenSupportInput'}
+            example: {municipality: '66001', support_type: insumos}
+      responses:
+        '201':
+          description: Solicitud registrada; `case_id` identifica el caso ante el titular
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnSupport'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/me/supports/{case_id}/lookup:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    post:
+      operationId: lookupOwnSupport
+      summary: Consultar un caso con su identificador, documento y credencial
+      security: [{MerchantBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Identity'}
+      responses:
+        '200':
+          description: Estado del apoyo e historial visible
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnSupport'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/imports:
+    post:
+      operationId: importSupports
+      summary: Importar un lote institucional con resultado por fila
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows]
+              properties:
+                rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: {$ref: '#/components/schemas/ImportRow'}
+            example:
+              rows:
+                - identity: {country: CO, document_type: CC, document_number: DEMO-PEREIRA-01}
+                  program_id: reactivacion-pereira
+                  municipality: '66001'
+                  support_type: bono
+                  source: {organization_id: alcaldia-pereira, system: piloto-municipal, external_id: fila-001}
+                  occurred_at: '2026-12-12T09:30:00-05:00'
+      responses:
+        '200':
+          description: Resultados en el orden del lote. Las filas válidas se procesan en transacciones independientes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows]
+                properties:
+                  rows:
+                    type: array
+                    items: {$ref: '#/components/schemas/ImportResult'}
+              example:
+                rows:
+                  - {row: 1, status: created, support_id: '28739f79-9c69-4ac1-b4b9-56b5609ec002'}
+                  - {row: 2, status: rejected, error_code: invalid_request}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports:
+    get:
+      operationId: listSupports
+      summary: Listar los apoyos de la organización autenticada
+      security: [{InstitutionBearer: []}]
+      parameters:
+        - name: municipality
+          in: query
+          schema: {$ref: '#/components/schemas/Municipality'}
+        - name: status
+          in: query
+          schema: {enum: [registered, under_review, approved, delivered, rejected]}
+        - name: has_open_alert
+          in: query
+          schema: {type: boolean}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 9007199254740991, default: 0}
+      responses:
+        '200':
+          description: Página de apoyos propios
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_offset]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/SupportSummary'}
+                  next_offset: {type: [integer, 'null'], minimum: 0}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    post:
+      operationId: createSupport
+      summary: Abrir un apoyo y registrar su procedencia
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/SupportInput'}
+                - type: object
+                  required: [merchant_id]
+                  properties:
+                    merchant_id: {$ref: '#/components/schemas/UUID'}
+            example:
+              merchant_id: '1d54a15f-6645-456d-bd78-e7ad89ecbc89'
+              program_id: reactivacion-pereira
+              municipality: '66001'
+              support_type: bono
+              source: {organization_id: alcaldia-pereira, system: piloto-municipal, external_id: fila-001}
+              occurred_at: '2026-12-12T09:30:00-05:00'
+      responses:
+        '201':
+          description: Apoyo registrado y evento inicial guardado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Support'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+    get:
+      operationId: getSupport
+      summary: Leer el historial y las alertas de un apoyo propio
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Apoyo, eventos visibles y alertas direccionales
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupportDetail'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports/{id}/events:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+    post:
+      operationId: appendSupportEvent
+      summary: Agregar un evento institucional al historial
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EventInput'}
+            example: {type: delivered, occurred_at: '2026-12-12T15:00:00Z', amount_cop: 125000}
+      responses:
+        '201': {$ref: '#/components/responses/EventCreated'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{id}/events/{event_id}/evidence:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+      - {$ref: '#/components/parameters/EventId'}
+    post:
+      operationId: attachDeliveryEvidence
+      summary: Adjuntar evidencia a un evento de entrega
+      description: Solo la entidad dueña del apoyo, en eventos delivered o corrected. Se verifica la firma del archivo (PDF, JPEG o PNG), no el Content-Type declarado. El archivo se guarda en el volumen persistente con su SHA-256 como nombre. Repetir el mismo archivo en el mismo evento devuelve el registro existente. canonical_event_v1 y la cadena de hashes no cambian.
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: PDF, JPEG o PNG de hasta 5 MB (5 242 880 bytes)}
+      responses:
+        '201':
+          description: Evidencia guardada o recuperada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeliveryEvidence'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{id}/events/{event_id}/evidence/{evidence_id}:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+      - {$ref: '#/components/parameters/EventId'}
+      - {name: evidence_id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    get:
+      operationId: getDeliveryEvidence
+      summary: Descargar una evidencia como adjunto
+      description: Solo la entidad dueña del apoyo. Responde con Content-Disposition attachment, X-Content-Type-Options nosniff y Cache-Control no-store. Si el archivo guardado ya no coincide con su SHA-256, no se entrega.
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Archivo de evidencia
+          content:
+            application/pdf: {schema: {type: string, format: binary}}
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{id}/duplicate-check:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+    post:
+      operationId: checkSupportDuplicates
+      summary: Comprobar posible duplicidad con información mínima
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Resultado de la comprobación para el caso autorizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, alerts]
+                properties:
+                  status: {enum: [clear, review_required]}
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      required: [alert_id, reason_code, status]
+                      properties:
+                        alert_id: {$ref: '#/components/schemas/UUID'}
+                        reason_code: {type: string}
+                        status: {enum: [pending, resolved]}
+              example: {status: clear, alerts: []}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports/{id}/duplicate-alerts/{alert_id}/resolution:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+      - name: alert_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/UUID'}
+    post:
+      operationId: resolveDuplicateAlert
+      summary: Resolver una alerta de posible duplicidad del caso autorizado (D1)
+      description: >-
+        Registra la decisión de la entidad titular con su motivo, quién resolvió y cuándo, igual que el
+        comando institucional. La alerta es auxiliar: no decide elegibilidad ni fraude. Una alerta ajena o
+        inexistente devuelve 404 y una alerta ya resuelta devuelve 409.
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 500}
+            example: {reason: Apoyo compatible verificado con la entidad privada}
+      responses:
+        '200':
+          description: Estado de duplicidad del caso tras registrar la resolución
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, alerts]
+                properties:
+                  status: {enum: [clear, review_required]}
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      required: [alert_id, reason_code, status]
+                      properties:
+                        alert_id: {$ref: '#/components/schemas/UUID'}
+                        reason_code: {type: string}
+                        status: {enum: [pending, resolved]}
+              example: {status: clear, alerts: [{alert_id: 7d2f0c3e-5b8a-4e1f-9c6d-2a4b8e0f1c3d, reason_code: possible_duplicate, status: resolved}]}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/me/supports/{case_id}:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    get:
+      operationId: getOwnSupport
+      summary: Consultar el estado y el historial visible de un caso propio
+      security: [{MerchantBearer: []}]
+      responses:
+        '200':
+          description: Estado de un apoyo y eventos visibles por su titular
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnSupport'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/me/supports/{case_id}/confirmation:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    post:
+      operationId: confirmOwnSupport
+      summary: Confirmar recepción como titular del apoyo
+      description: Repetir la operación confirma el mismo evento.
+      security: [{MerchantBearer: []}]
+      responses:
+        '200':
+          description: Confirmación registrada o recuperada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VisibleEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/reports:
+    post:
+      operationId: submitReport
+      summary: Recibir un reporte ciudadano y devolver acuse
+      description: Operación opcional para la demo. El contenido queda bajo acceso restringido.
+      x-demo-optional: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, description, municipality]
+              additionalProperties: false
+              properties:
+                category: {type: string, minLength: 1, maxLength: 40}
+                description: {type: string, minLength: 1, maxLength: 1000}
+                municipality: {type: string, enum: ['66001', '76001', '17001']}
+                case_reference: {type: [string, 'null'], minLength: 1, maxLength: 64}
+            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.', municipality: '66001'}
+      responses:
+        '201':
+          description: Acuse del reporte
+          content:
+            application/json:
+              schema: {type: object, required: [receipt_id], properties: {receipt_id: {$ref: '#/components/schemas/UUID'}}}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429':
+          description: Límite global de reportes alcanzado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    get:
+      operationId: listReports
+      summary: Listar reportes de los municipios habilitados para la credencial
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Reportes recibidos. Sin municipios habilitados, la lista está vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [receipt_id, category, description, municipality, case_reference, status]
+                  properties:
+                    receipt_id: {$ref: '#/components/schemas/UUID'}
+                    category: {type: string}
+                    description: {type: string}
+                    municipality: {type: string, enum: ['66001', '76001', '17001']}
+                    case_reference: {type: [string, 'null']}
+                    status: {const: received}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+  /v1/public/summary:
+    get:
+      operationId: getPublicSummary
+      summary: Consultar entregas agregadas y su fecha de corte
+      parameters:
+        - {$ref: '#/components/parameters/Municipality'}
+        - {$ref: '#/components/parameters/Period'}
+        - {name: support_type, in: query, schema: {type: string, maxLength: 40}}
+      responses:
+        '200':
+          description: Agregados que pasan la política de supresión
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cutoff_at, simulated, source, cells]
+                properties:
+                  cutoff_at: {$ref: '#/components/schemas/Timestamp'}
+                  simulated: {type: boolean}
+                  source: {type: string}
+                  cells:
+                    type: array
+                    items: {$ref: '#/components/schemas/SummaryCell'}
+              example:
+                cutoff_at: '2026-12-12T19:00:00Z'
+                simulated: true
+                source: Piloto Pereira
+                cells: [{municipality: '66001', period: '2026-12', support_type: bono, count: 5, amount_cop: 625000}]
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/public/territories:
+    get:
+      operationId: getPublicTerritories
+      summary: Consultar indicadores públicos del contexto territorial
+      parameters:
+        - {$ref: '#/components/parameters/Municipality'}
+        - {name: period, in: query, description: Periodo en el formato de su tipo, schema: {$ref: '#/components/schemas/TerritoryPeriod'}}
+        - {name: period_type, in: query, schema: {$ref: '#/components/schemas/TerritoryPeriodType'}}
+      responses:
+        '200':
+          description: Indicadores y metadatos de sus snapshots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indicators]
+                properties:
+                  indicators:
+                    type: array
+                    items: {$ref: '#/components/schemas/TerritoryIndicator'}
+              example:
+                indicators:
+                  - {geography_code: '66001', geography_name: Pereira A.M., geography_level: metropolitan_area, provider: DANE vía Croma, dataset: GEIH - Mercado laboral por ciudades y áreas metropolitanas, dataset_url: 'https://www.dane.gov.co/files/operaciones/GEIH/anex-GEIH-oct2026.xlsx', indicator: Tasa de Desocupación (TD), period: '2026-10', period_type: rolling_quarter, unit: percent, value: 9.6277, source_as_of: '2026-12-07T12:41:37Z', fetched_at: '2026-12-13T04:37:40Z', simulated: false}
+                  - {geography_code: '66001', geography_name: Pereira, geography_level: municipality, provider: DANE vía Croma, dataset: Índice de Pobreza Multidimensional municipal - Censo 2018, dataset_url: 'https://www.dane.gov.co/files/investigaciones/condiciones_vida/pobreza/2018/informacion-censal/anexo-censal-pobreza-municipal-2018.xlsx', indicator: Índice de Pobreza Multidimensional (total), period: '2018', period_type: census_year, unit: percent, value: 15.1, source_as_of: '2026-12-04T12:16:18Z', fetched_at: '2026-12-13T04:37:40Z', simulated: false}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    InstitutionBearer:
+      type: http
+      scheme: bearer
+      description: Credencial de la entidad. El servidor resuelve el actor y la organización.
+    MerchantBearer:
+      type: http
+      scheme: bearer
+      description: Credencial de registro del titular, adicional al código del caso.
+  parameters:
+    SupportId: {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    CaseId: {name: case_id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    EventId: {name: event_id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    Municipality: {name: municipality, in: query, schema: {$ref: '#/components/schemas/Municipality'}}
+    Period: {name: period, in: query, schema: {$ref: '#/components/schemas/Period'}}
+  responses:
+    EventCreated:
+      description: Evento guardado
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/InstitutionEvent'}
+    Unauthenticated:
+      description: Credencial ausente, incorrecta o de otro rol
+      headers:
+        WWW-Authenticate: {schema: {type: string}, example: Bearer}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: unauthenticated}}
+    Forbidden:
+      description: La entidad autenticada carece de permiso para la acción
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: forbidden}}
+    NotFound:
+      description: Recurso inexistente o fuera del ámbito autorizado
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: not_found}}
+    Conflict:
+      description: Conflicto de identidad, origen, transición o revisión de duplicidad
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            transition: {value: {error: {code: invalid_transition}}}
+            duplicate: {value: {error: {code: duplicate_review_required}}}
+            origin: {value: {error: {code: origin_conflict}}}
+            registration: {value: {error: {code: already_registered}}}
+            open_requests: {value: {error: {code: open_request_limit}}}
+    Invalid:
+      description: Entrada inválida
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: invalid_request}}
+    TooLarge:
+      description: El archivo supera el tamaño máximo
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: invalid_request}}
+    Unavailable:
+      description: Servicio requerido temporalmente indisponible
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: unavailable}}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code]
+          properties:
+            code: {enum: [unauthenticated, forbidden, not_found, invalid_request, invalid_transition, duplicate_review_required, origin_conflict, already_registered, unavailable]}
+    DeliveryEvidence:
+      type: object
+      required: [evidence_id, sha256, media_type, size_bytes, uploaded_at]
+      properties:
+        evidence_id: {$ref: '#/components/schemas/UUID'}
+        sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        media_type: {enum: [application/pdf, image/jpeg, image/png]}
+        size_bytes: {type: integer, minimum: 1, maximum: 5242880}
+        uploaded_at: {$ref: '#/components/schemas/Timestamp'}
+    UUID: {type: string, format: uuid}
+    Municipality: {type: string, pattern: '^[0-9]{5}$', examples: ['66001']}
+    Period: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+    Timestamp: {type: string, format: date-time, description: Fecha RFC 3339 con zona horaria}
+    AmountCOP: {type: integer, minimum: 0, maximum: 9007199254740991, description: Peso colombiano entero}
+    Identifier: {type: string, minLength: 1, maxLength: 64}
+    Identity:
+      type: object
+      required: [country, document_type, document_number]
+      properties:
+        country: {type: string, pattern: '^[A-Z]{2}$', examples: [CO]}
+        document_type: {type: string, pattern: '^[A-Z0-9]{1,12}$', examples: [CC]}
+        document_number: {type: string, pattern: '^DEMO-[A-Z0-9-]{1,59}$'}
+    PilotMunicipality: {type: string, enum: ['66001', '76001', '17001'], description: DIVIPOLA de Pereira, Cali o Manizales}
+    EconomicActivity:
+      type: string
+      enum: [street_vending, personal_services, artisan_production]
+      description: Venta ambulante, servicios personales o producción artesanal (pantalla 02)
+    MerchantRegistrationInput:
+      description: Identidad ficticia más una caracterización mínima opcional. No admite datos sensibles.
+      allOf:
+        - {$ref: '#/components/schemas/Identity'}
+        - type: object
+          properties:
+            municipality: {$ref: '#/components/schemas/PilotMunicipality'}
+            economic_activity: {$ref: '#/components/schemas/EconomicActivity'}
+    CitizenSupportInput:
+      type: object
+      additionalProperties: false
+      required: [municipality, support_type]
+      properties:
+        municipality: {$ref: '#/components/schemas/PilotMunicipality'}
+        support_type: {type: string, enum: [bono, insumos, capacitacion]}
+    Source:
+      type: object
+      required: [organization_id, system, external_id]
+      properties:
+        organization_id: {$ref: '#/components/schemas/Identifier'}
+        system: {$ref: '#/components/schemas/Identifier'}
+        external_id: {$ref: '#/components/schemas/Identifier'}
+    ImportRow:
+      description: Registro esperado por fila. El servidor valida por separado los objetos recibidos.
+      allOf:
+        - {$ref: '#/components/schemas/SupportInput'}
+        - type: object
+          required: [identity]
+          properties:
+            identity: {$ref: '#/components/schemas/Identity'}
+    ImportResult:
+      type: object
+      required: [row, status]
+      properties:
+        row: {type: integer, minimum: 1}
+        status: {enum: [created, unchanged, rejected, retryable]}
+        support_id: {$ref: '#/components/schemas/UUID'}
+        error_code: {type: string}
+    SupportInput:
+      type: object
+      required: [program_id, municipality, support_type, source, occurred_at]
+      properties:
+        program_id: {$ref: '#/components/schemas/Identifier'}
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        support_type: {type: string, minLength: 1, maxLength: 40}
+        source: {$ref: '#/components/schemas/Source'}
+        occurred_at: {$ref: '#/components/schemas/Timestamp'}
+    Support:
+      type: object
+      required: [id, case_id, program_id, municipality, support_type, status]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        case_id: {$ref: '#/components/schemas/UUID'}
+        program_id: {$ref: '#/components/schemas/Identifier'}
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        support_type: {type: string}
+        status: {enum: [registered, under_review, approved, delivered, rejected]}
+    SupportSummary:
+      allOf:
+        - {$ref: '#/components/schemas/Support'}
+        - type: object
+          required: [registered_at, updated_at, open_alerts]
+          properties:
+            registered_at: {$ref: '#/components/schemas/Timestamp'}
+            updated_at: {$ref: '#/components/schemas/Timestamp'}
+            open_alerts: {type: integer, minimum: 0}
+    SupportDetail:
+      allOf:
+        - {$ref: '#/components/schemas/SupportSummary'}
+        - type: object
+          required: [events, alerts]
+          properties:
+            events:
+              type: array
+              items:
+                allOf:
+                  - {$ref: '#/components/schemas/VisibleEvent'}
+                  - type: object
+                    required: [id]
+                    properties:
+                      id: {$ref: '#/components/schemas/UUID'}
+                      reason: {type: string}
+                      corrects_event_id: {$ref: '#/components/schemas/UUID'}
+            alerts:
+              type: array
+              items:
+                type: object
+                required: [alert_id, kind, status, candidate_municipality, candidate_program_id]
+                properties:
+                  alert_id: {$ref: '#/components/schemas/UUID'}
+                  kind: {type: string}
+                  status: {enum: [pending, resolved]}
+                  candidate_municipality: {$ref: '#/components/schemas/Municipality'}
+                  candidate_program_id: {$ref: '#/components/schemas/Identifier'}
+    EventInput:
+      type: object
+      required: [type, occurred_at]
+      properties:
+        type: {enum: [review_started, approved, rejected, delivered, corrected, recovery_reported]}
+        occurred_at: {$ref: '#/components/schemas/Timestamp'}
+        amount_cop: {$ref: '#/components/schemas/AmountCOP'}
+        corrects_event_id: {$ref: '#/components/schemas/UUID'}
+        reason: {type: string, minLength: 1, maxLength: 300}
+        recovery_result: {enum: [reactivated, not_reactivated, unknown]}
+    VisibleEvent:
+      type: object
+      required: [type, occurred_at, recorded_at]
+      properties:
+        type: {enum: [registered, review_started, approved, rejected, delivered, corrected, recovery_reported, merchant_confirmed]}
+        occurred_at: {$ref: '#/components/schemas/Timestamp'}
+        recorded_at: {$ref: '#/components/schemas/Timestamp'}
+        amount_cop: {$ref: '#/components/schemas/AmountCOP'}
+        recovery_result: {enum: [reactivated, not_reactivated, unknown]}
+    InstitutionEvent:
+      allOf:
+        - {$ref: '#/components/schemas/VisibleEvent'}
+        - type: object
+          required: [id, sequence, actor_id, municipality, source]
+          properties:
+            id: {$ref: '#/components/schemas/UUID'}
+            sequence: {type: integer, minimum: 1}
+            actor_id: {$ref: '#/components/schemas/Identifier'}
+            municipality: {$ref: '#/components/schemas/Municipality'}
+            source: {$ref: '#/components/schemas/Source'}
+            corrects_event_id: {$ref: '#/components/schemas/UUID'}
+            reason: {type: string}
+    OwnSupport:
+      type: object
+      required: [case_id, municipality, support_type, status, events]
+      properties:
+        case_id: {$ref: '#/components/schemas/UUID'}
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        support_type: {type: string}
+        status: {enum: [registered, under_review, approved, delivered, rejected]}
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/VisibleEvent'}
+        evidence_count: {type: integer, minimum: 0, description: Número de evidencias adjuntas a las entregas del caso}
+        evidence_sha256:
+          type: array
+          description: Huellas SHA-256 de las evidencias. El titular nunca recibe los archivos.
+          items: {type: string, pattern: '^[0-9a-f]{64}$'}
+    SummaryCell:
+      type: object
+      required: [municipality, period, support_type, count, amount_cop]
+      properties:
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        period: {$ref: '#/components/schemas/Period'}
+        support_type: {type: string}
+        count: {type: integer, minimum: 0}
+        amount_cop: {$ref: '#/components/schemas/AmountCOP'}
+    TerritoryPeriodType:
+      enum: [year, census_year, quarter, rolling_quarter, month]
+      description: Tipo de periodo que publica la fuente. Un extracto de registro con corte mensual se publica como month.
+    TerritoryPeriod:
+      type: string
+      pattern: '^[0-9]{4}(-(0[1-9]|1[0-2])|-Q[1-4])?$'
+      description: Formato según period_type. year y census_year usan YYYY; quarter usa YYYY-Qn; rolling_quarter usa YYYY-MM, el último de sus tres meses; month usa YYYY-MM.
+    TerritoryIndicator:
+      type: object
+      description: Indicador oficial en el nivel geográfico y el periodo que publica su fuente. Un área metropolitana o una jurisdicción de cámara no se presenta como municipio.
+      required: [geography_code, geography_name, geography_level, provider, dataset, dataset_url, indicator, period, period_type, unit, value, source_as_of, fetched_at, simulated]
+      properties:
+        geography_code: {type: string, description: 'Código DIVIPOLA del municipio o del municipio núcleo, o identificador de la cámara de comercio'}
+        geography_name: {type: string}
+        geography_level: {enum: [municipality, metropolitan_area, chamber_jurisdiction, department, country]}
+        provider: {type: string}
+        dataset: {type: string}
+        dataset_url: {type: string, format: uri}
+        indicator: {type: string}
+        period: {$ref: '#/components/schemas/TerritoryPeriod'}
+        period_type: {$ref: '#/components/schemas/TerritoryPeriodType'}
+        unit: {type: string}
+        value: {type: number}
+        source_as_of: {$ref: '#/components/schemas/Timestamp', description: Corte de los datos del proveedor}
+        fetched_at: {$ref: '#/components/schemas/Timestamp'}
+        simulated: {type: boolean}

@@ -1,0 +1,48 @@
+name: Backend CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.10.11"
+          python-version: "3.14.3"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Check dependency lock
+        run: uv lock --check
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Run backend tests
+        run: uv run --locked pytest
+
+      - name: Verify Alembic head and migrate a fresh database
+        shell: bash
+        run: |
+          export TRANSPARENTES_DATABASE_PATH="$(mktemp -d)/transparentes.sqlite3"
+          uv run --locked python -c "import subprocess, sys; heads = subprocess.check_output([sys.executable, '-m', 'alembic', 'heads'], text=True); print(heads, end=''); sys.exit(0 if len(heads.splitlines()) == 1 else 'Expected exactly one Alembic head')"
+          uv run --locked alembic upgrade head

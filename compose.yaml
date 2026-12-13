@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: ./backend
+      additional_contexts:
+        frontend: ./frontend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      TRANSPARENTES_DATABASE_PATH: /var/lib/transparentes/sqlite/transparentes.sqlite3
+      TRANSPARENTES_EVIDENCE_PATH: /var/lib/transparentes/evidence
+    ports:
+      - "127.0.0.1:${TRANSPARENTES_PORT:-8000}:8000"
+    volumes:
+      - sqlite-data:/var/lib/transparentes
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+
+volumes:
+  sqlite-data:

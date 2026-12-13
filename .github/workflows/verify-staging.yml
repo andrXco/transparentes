@@ -1,0 +1,51 @@
+name: Verify staging image
+run-name: Staging smoke ${{ inputs.image_digest }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_digest:
+        description: Published image digest (sha256:...)
+        type: string
+        required: true
+
+permissions: {}
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main' && github.repository == 'andrXco/transparentes'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pull and start the exact digest
+        env:
+          DIGEST: ${{ inputs.image_digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          printf 'services:\n  api:\n    image: ghcr.io/andrxco/transparentes@%s\n' "$DIGEST" > "$RUNNER_TEMP/staging.yml"
+          docker compose -f compose.yaml -f "$RUNNER_TEMP/staging.yml" up \
+            --pull always --no-build --detach --wait --wait-timeout 90
+
+      - name: Smoke-test the published image
+        run: |
+          docker compose -f compose.yaml -f "$RUNNER_TEMP/staging.yml" exec -T api python -m app.cli analytics refresh
+          bash scripts/smoke-container.sh http://127.0.0.1:8000
+
+      - name: Remove smoke test data
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/staging.yml" ]]; then
+            docker compose -f compose.yaml -f "$RUNNER_TEMP/staging.yml" down --volumes
+          fi

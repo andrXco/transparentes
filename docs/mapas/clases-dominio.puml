@@ -1,0 +1,96 @@
+@startuml
+title Clases del dominio · Registro y trazabilidad
+left to right direction
+hide empty members
+hide circle
+skinparam shadowing false
+
+class Comerciante {
+  +id: MerchantId
+  -huella: HuellaIdentidad
+}
+
+class HuellaIdentidad <<valor>> {
+  -digest: bytes
+  -versionClave: int
+}
+
+class Apoyo <<agregado>> {
+  +id: SupportId
+  +tipo: TipoApoyo
+  +estado: EstadoApoyo
+  +resultado: ResultadoApoyo [0..1]
+  +registrarEntrega(evento: EventoApoyo)
+  +registrarCorreccion(evento: EventoApoyo)
+  +registrarConfirmacion(evento: EventoApoyo)
+}
+
+class EventoApoyo {
+  +secuencia: int
+  +tipo: TipoEvento
+  +montoCop: int [0..1]
+  +ocurridoEn: datetime
+  +registradoEn: datetime
+  +actor: ActorRef
+}
+
+enum EstadoApoyo {
+  REGISTRADO
+  EN_REVISION
+  APROBADO
+  ENTREGADO
+  RECHAZADO
+}
+
+class Programa {
+  +id: ProgramId
+  +nombre: str
+}
+
+class Municipio {
+  +divipola: str
+  +nombre: str
+}
+
+class Organizacion {
+  +id: OrganizationId
+  +tipo: TipoOrganizacion
+}
+
+class RegistroFuente {
+  +sistema: str
+  +idExterno: str
+  +ingresadoEn: datetime
+}
+
+class AlertaDuplicidad {
+  +motivo: str
+  +estadoRevision: EstadoRevision
+  +resolver(decision: DecisionRevision)
+}
+
+class ReporteCiudadano {
+  +categoria: str
+  +estado: EstadoReporte
+}
+
+Comerciante "1" *-- "1" HuellaIdentidad
+Comerciante "1" -- "0..*" Apoyo
+Programa "1" -- "0..*" Apoyo
+Municipio "1" -- "0..*" Apoyo : lugar del caso
+Organizacion "1" -- "0..*" Programa : emite
+Organizacion "1" -- "0..*" RegistroFuente : aporta
+Comerciante "1" -- "0..*" RegistroFuente
+Municipio "1" -- "0..*" RegistroFuente : origen
+Apoyo "0..1" -- "0..*" RegistroFuente
+Apoyo "1" *-- "1..*" EventoApoyo : historial
+Apoyo ..> EstadoApoyo
+AlertaDuplicidad "0..*" --> "1" Apoyo : evaluado
+AlertaDuplicidad "0..*" --> "1" Apoyo : candidato
+ReporteCiudadano "0..*" --> "0..1" Apoyo
+
+legend bottom
+  Diseño de dominio propuesto. Aplicación autoriza y ejecuta las transacciones.
+  Estado y eventos se guardan juntos; las correcciones agregan eventos al historial.
+endlegend
+@enduml

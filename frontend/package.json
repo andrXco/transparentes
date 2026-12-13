@@ -1,0 +1,35 @@
+{
+  "name": "transparentes-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "format": "oxfmt",
+    "gen:api": "openapi-typescript ../docs/arquitectura/openapi.yaml -o src/api/schema.d.ts",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "packageManager": "pnpm@12.29.0",
+  "dependencies": {
+    "@fontsource/figtree": "5.3.1",
+    "@fontsource/fredoka": "5.3.1",
+    "d3-geo": "^3.1.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/d3-geo": "^3.1.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "openapi-typescript": "7.13.0",
+    "oxfmt": "^0.76.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^8.1.7"
+  }
+}

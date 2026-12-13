@@ -1,0 +1,31 @@
+@startuml
+title Estados de un apoyo · Transiciones propuestas
+hide empty description
+skinparam shadowing false
+
+state "Registrado" as Registrado
+state "En revisión" as Revision
+state "Aprobado" as Aprobado
+state "Entregado" as Entregado
+state "Rechazado" as Rechazado
+
+[*] --> Registrado : alta y evento inicial
+Registrado --> Revision : iniciar revisión
+Revision --> Aprobado : entidad declara aprobación
+Revision --> Rechazado : entidad declara rechazo
+Aprobado --> Entregado : entidad declara entrega\n[comprobación vigente y alertas resueltas si aplican]
+Entregado --> Entregado : comerciante confirma entrega
+
+note right of Entregado
+  La entrega declarada, la confirmación
+  y el resultado de reactivación se
+  registran como hechos distintos.
+end note
+
+note bottom of Registrado
+  Flujo inicial para un caso nuevo. Cada transición
+  agrega un evento. Una corrección autorizada
+  conserva el evento original y su referencia.
+  La ingestión histórica declara solo hechos de origen.
+end note
+@enduml

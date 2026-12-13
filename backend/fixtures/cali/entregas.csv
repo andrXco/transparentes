@@ -1,0 +1,8 @@
+organization_id,system,external_id,delivered_at,amount_cop,duplicate_resolution,corrected_at,corrected_amount_cop,correction_reason
+alcaldia-cali,piloto-municipal,MUN-CAL-0001,2026-11-20T10:00:00-05:00,150000,Se verifica que Manizales no realizó la entrega; se autoriza solo el bono de Cali.,,,
+alcaldia-cali,piloto-municipal,MUN-CAL-0002,2026-11-20T10:00:00-05:00,150000,,,,
+alcaldia-cali,piloto-municipal,MUN-CAL-0003,2026-11-20T10:00:00-05:00,150000,,,,
+alcaldia-cali,piloto-municipal,MUN-CAL-0004,2026-11-20T10:00:00-05:00,150000,,,,
+alcaldia-cali,piloto-municipal,MUN-CAL-0005,2026-11-20T10:00:00-05:00,150000,,,,
+fondo-demo-cali,crm-fondo,FON-CAL-0001,2026-11-21T10:00:00-05:00,80000,,,,
+fondo-demo-cali,crm-fondo,FON-CAL-0002,2026-11-21T10:00:00-05:00,80000,,,,
