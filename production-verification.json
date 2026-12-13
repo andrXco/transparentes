@@ -1,0 +1,87 @@
+{
+  "url": "https://transparentes-api-839598043152.us-east1.run.app",
+  "tested_at_utc": "2026-12-13T11:42:29Z",
+  "results": [
+    {
+      "test": "anonymous denied",
+      "http": 403,
+      "seconds": 0.329,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "container liveness",
+      "http": 200,
+      "seconds": 0.297,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "database connectivity",
+      "http": 200,
+      "seconds": 20.342,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "territories",
+      "http": 200,
+      "seconds": 0.246,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "layer catalog and counts",
+      "http": 200,
+      "seconds": 0.273,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "census_block first page",
+      "http": 200,
+      "seconds": 2.007,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "census_block next page",
+      "http": 200,
+      "seconds": 0.27,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "barrio first page",
+      "http": 200,
+      "seconds": 0.354,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "known census block metrics",
+      "http": 200,
+      "seconds": 0.258,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "invalid bbox rejected",
+      "http": 422,
+      "seconds": 0.228,
+      "pass": true,
+      "error": null
+    },
+    {
+      "test": "unsupported city rejected",
+      "http": 404,
+      "seconds": 0.261,
+      "pass": true,
+      "error": null
+    }
+  ],
+  "snapshots": {
+    "census_block": "2f25e51df78d707cb6b656187d6b30239d8ee97a1975fe48b06f4f075c9ff2bd",
+    "barrio": "70545a5eae285d76523cfd26456b4b58afc803fdba6db18a0dfc7f9d464e713f"
+  }
+}
