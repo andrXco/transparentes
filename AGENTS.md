@@ -4,9 +4,15 @@ Estas instrucciones se aplican a todo el repositorio. Usa las pull requests (PR)
 
 ## Antes de empezar
 
-- Usa `git` para las ramas, los commits y el push. Usa exclusivamente GitHub CLI (`gh`) para crear, consultar, actualizar, comentar y revisar PRs.
+- Usa `git` para las ramas, los commits y el push. Usa exclusivamente GitHub CLI (`gh`) para las operaciones con PRs y GitHub Projects.
 - Confirma el remoto con `git remote -v` y verifica tu propia cuenta con `gh auth status --hostname github.com`. Si falta una sesión válida, autentícate con `gh auth login --hostname github.com` y vuelve a comprobar el estado. Si hay varias cuentas, confirma cuál está activa antes de publicar.
 - Ejecuta `git fetch origin` y revisa las PRs abiertas con `gh pr list --state open`. Si la solicitud ya tiene una PR, coordina el trabajo allí. Para una solicitud nueva, crea una rama de trabajo desde la rama base acordada y actualizada.
+
+## Seguimiento en GitHub Projects
+
+- Al empezar o retomar una tarea, consulta el tablero vinculado al repositorio. Revisa el estado y quién lleva la tarea. Reutiliza la tarjeta existente y enlaza el issue con la PR cuando ambos existan. Si la solicitud todavía no tiene tarjeta, agrega al tablero su issue o PR con `gh project item-add`.
+- Cada vez que cambie el estado real del trabajo, actualiza la tarjeta con `gh project item-edit`. Usa los estados que ya tiene el tablero para reflejar el inicio, un bloqueo, la revisión y la finalización. Marca el trabajo como terminado cuando se integre la PR o se cumpla el criterio de cierre acordado. Verifica el estado con `gh project item-list`.
+- Si `gh` pide el alcance `project`, autoriza tu cuenta con `gh auth refresh --hostname github.com --scopes project`. Si falta acceso de edición o no está claro cuál es el tablero, registra el pendiente de sincronización en la PR o el issue y avisa al equipo. [Referencia de GitHub CLI para Projects](https://cli.github.com/manual/gh_project)
 
 ## Commits y pull requests
 
@@ -18,5 +24,6 @@ Estas instrucciones se aplican a todo el repositorio. Usa las pull requests (PR)
 ## Revisiones y decisiones
 
 - Lee la conversación con `gh pr view <número> --comments` antes de intervenir en trabajo relacionado. Enlaza las PRs que se cruzan o dependen entre sí y anota qué queda por resolver.
+- Deja una actualización breve en la PR al iniciar o retomar una tarea, pedir revisión, encontrar un bloqueo, entregar el trabajo a otra persona o cerrar la solicitud. Indica qué avanzó, el siguiente paso y quién debe intervenir cuando corresponda. Si todavía no hay PR, usa el issue de la tarea. Menciona a la persona encargada cuando se necesite una acción concreta.
 - Registra en la PR correspondiente cada decisión acordada, su motivo y los pendientes relevantes. Si el equipo toma una decisión por chat o en persona, resume el acuerdo en GitHub para que se pueda retomar desde cualquier computador.
 - Trabaja con los acuerdos registrados en GitHub. Mantén cada desacuerdo abierto en la PR hasta que el equipo confirme la decisión. Marca la PR como lista cuando corresponda y haz merge solo con autorización explícita.
