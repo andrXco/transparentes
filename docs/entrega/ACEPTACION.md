@@ -1,5 +1,7 @@
 # Guion de aceptación local de Pereira
 
+Para la demo de tres ciudades, usa el [manifiesto de fixtures](DEMO-TRES-CIUDADES.md).
+
 Este guion valida el contrato y los recorridos de la API implementados en el piloto local. Usa identidades y ayudas ficticias, una SQLite temporal por prueba y no requiere servicios remotos.
 
 ## Preparación desde una copia limpia

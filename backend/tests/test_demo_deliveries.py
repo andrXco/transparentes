@@ -1,3 +1,4 @@
+from collections import Counter
 from csv import DictWriter
 from shutil import copyfile
 from sqlite3 import connect
@@ -102,3 +103,92 @@ def test_observatory_fixtures_match_public_summary(settings):
         response = client.get("/v1/public/summary")
         assert response.status_code == 200
         assert response.json()["cells"] == expected
+
+
+def test_three_city_demo_reconciles_deliveries_and_public_cells(settings, capsys):
+    cities = (("66001", "pereira"), ("76001", "cali"), ("17001", "manizales"))
+    expected_cells = []
+    results_by_city = {}
+    for city, directory in cities:
+        fixtures = cli.FIXTURES_DIR / directory
+        expected_cells.extend(cli.read_csv(fixtures / "celdas-esperadas.csv"))
+        results_by_city[city] = cli.read_csv(fixtures / "resultados-esperados.csv")
+
+    def seed(city, phase):
+        assert cli.main(["demo", "seed", "--city", city], settings) == 0
+        output = capsys.readouterr().out
+        for source in cli.SOURCES:
+            counts = Counter(
+                row[phase] for row in results_by_city[city] if row["source_file"] == source
+            )
+            totals = ", ".join(f"{status}={counts[status]}" for status in sorted(counts))
+            assert f"{source}: {totals}" in output.splitlines()
+
+    seed("66001", "first_import")
+    seed("76001", "first_import")
+    seed("17001", "first_import")
+
+    with connect(settings.sqlite_path) as db:
+        assert db.execute("""
+            SELECT target.external_id, candidate.external_id, a.reason_code, a.resolution
+            FROM duplicate_alert AS a
+            JOIN source_record AS target ON target.support_id = a.support_id
+            JOIN source_record AS candidate ON candidate.support_id = a.candidate_id
+            WHERE target.external_id = 'MUN-MAN-0001'
+        """).fetchall() == [("MUN-MAN-0001", "MUN-CAL-0001", "possible_duplicate", None)]
+        assert db.execute("""
+            SELECT sr.external_id, s.status, COUNT(a.id)
+            FROM source_record AS sr
+            JOIN support AS s ON s.id = sr.support_id
+            LEFT JOIN duplicate_alert AS a ON a.support_id = s.id
+            WHERE sr.external_id IN ('FON-CAL-0001', 'MUN-MAN-0001')
+            GROUP BY sr.external_id, s.status ORDER BY sr.external_id
+        """).fetchall() == [
+            ("FON-CAL-0001", "delivered", 0),
+            ("MUN-MAN-0001", "registered", 1),
+        ]
+        assert db.execute("""
+            SELECT s.municipality, COUNT(*)
+            FROM support_event AS e JOIN support AS s ON s.id = e.support_id
+            WHERE e.type = 'delivered' GROUP BY s.municipality ORDER BY s.municipality
+        """).fetchall() == [("17001", 7), ("66001", 13), ("76001", 7)]
+        events_before = db.execute("SELECT * FROM support_event ORDER BY id").fetchall()
+
+    for city, _ in cities:
+        seed(city, "repeat_import")
+
+    assert cli.main(["analytics", "refresh"], settings) == 0
+    with connect(settings.sqlite_path) as db:
+        assert db.execute("SELECT * FROM support_event ORDER BY id").fetchall() == events_before
+        assert set(db.execute("""
+            SELECT municipality, period, support_type, count, merchant_count, amount_cop
+            FROM public_summary_cell
+        """)) == {
+            (row["municipality"], row["period"], row["support_type"], int(row["count"]),
+             int(row["merchant_count"]), int(row["amount_cop"]))
+            for row in expected_cells
+        }
+
+    with TestClient(create_app(settings)) as client:
+        for city, _ in cities:
+            response = client.get("/v1/public/summary", params={"municipality": city})
+            assert response.status_code == 200
+            assert response.json()["cells"] == [
+                {"municipality": city, "period": row["period"], "support_type": row["support_type"],
+                 "count": int(row["count"]), "amount_cop": int(row["amount_cop"])}
+                for row in expected_cells if row["municipality"] == city and row["published"] == "true"
+            ]
+
+    # Probe the delivery gate in a transaction that rolls back on close.
+    engine = cli.create_database_engine(settings)
+    try:
+        with engine.connect() as connection:
+            assert cli.seed_delivery(connection, {
+                "organization_id": "alcaldia-manizales",
+                "system": "piloto-municipal",
+                "external_id": "MUN-MAN-0001",
+                "delivered_at": "2026-11-20T10:00:00-05:00",
+                "amount_cop": "150000",
+            }, cli.pilot_duplicate_review(settings), "17001") == "review_required"
+    finally:
+        engine.dispose()
