@@ -89,7 +89,13 @@ class DuplicateReview:
                         VALUES (:id, :support_id, :candidate_id, 'possible_duplicate')
                         ON CONFLICT (support_id, candidate_id) DO NOTHING
                     """),
-                    {"id": str(uuid4()), "support_id": support_id, "candidate_id": candidate["id"]},
+                    [
+                        {"id": str(uuid4()), "support_id": source, "candidate_id": destination}
+                        for source, destination in (
+                            (support_id, candidate["id"]),
+                            (candidate["id"], support_id),
+                        )
+                    ],
                 )
 
         alerts = [
