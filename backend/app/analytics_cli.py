@@ -1,4 +1,4 @@
-"""Analytics refresh command, ready to be registered by app.cli after #23."""
+"""Local refresh command for app.cli."""
 
 import argparse
 import sys

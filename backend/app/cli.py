@@ -97,7 +97,13 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
     commands = demo.add_subparsers(dest="command", required=True)
     seed = commands.add_parser("seed", help="Cargar los fixtures ficticios de una ciudad")
     seed.add_argument("--city", required=True, choices=sorted(CITIES), help="Código DIVIPOLA")
+    analytics = groups.add_parser("analytics")
+    analytics.add_argument("command", choices=["refresh"])
     arguments = parser.parse_args(argv)
+    if arguments.group == "analytics":
+        from app.analytics_cli import refresh
+
+        return refresh(settings)
 
     configuration = settings or Settings()
     if configuration.identity_key is None:

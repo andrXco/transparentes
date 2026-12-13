@@ -3,17 +3,17 @@
 import re
 from collections import defaultdict
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
-import duckdb
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from app.adapters.outbound.analytics import DuckDBGateway
+from app.application.analytics import AnalyticsGateway
+from app.analytics_models import SummaryCell
+from app.config import SUPPRESSION_THRESHOLD
 
-# This is the proposal recorded in docs/arquitectura/API.md. The team must
-# confirm the threshold before issue #9 can be closed.
-SUPPRESSION_THRESHOLD = 5
+
 SUMMARY_SOURCE = "Piloto local SQLite"
 
 
@@ -63,7 +63,9 @@ def current_deliveries(engine: Engine) -> list[tuple[str, str, str, int]]:
     return deliveries
 
 
-def refresh_projection(engine: Engine, *, cutoff_at: datetime | None = None) -> int:
+def refresh_projection(
+    engine: Engine, *, gateway: AnalyticsGateway = DuckDBGateway(), cutoff_at: datetime | None = None
+) -> int:
     """Aggregate with DuckDB, then atomically publish into SQLite.
 
     The analytical input contains no identity or source identifiers. The SQLite
@@ -74,24 +76,9 @@ def refresh_projection(engine: Engine, *, cutoff_at: datetime | None = None) -> 
     timestamp = (cutoff_at or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
     timestamp = timestamp.replace("+00:00", "Z")
 
-    with duckdb.connect(":memory:") as connection:
-        connection.execute("""
-            CREATE TABLE deliveries (
-                municipality VARCHAR,
-                period VARCHAR,
-                support_type VARCHAR,
-                amount_cop BIGINT
-            )
-        """)
-        if deliveries:
-            connection.executemany("INSERT INTO deliveries VALUES (?, ?, ?, ?)", deliveries)
-        aggregated = connection.execute("""
-            SELECT municipality, period, support_type, COUNT(*) AS count,
-                   SUM(amount_cop)::BIGINT AS amount_cop
-            FROM deliveries
-            GROUP BY municipality, period, support_type
-            ORDER BY municipality, period, support_type
-        """).fetchall()
+    aggregated = gateway.aggregate(deliveries)
+    for city, month, kind, count, amount in aggregated:
+        SummaryCell(municipality=city, period=month, support_type=kind, count=count, amount_cop=amount)
 
     with engine.begin() as connection:
         connection.exec_driver_sql("BEGIN IMMEDIATE")
@@ -116,12 +103,14 @@ def refresh_projection(engine: Engine, *, cutoff_at: datetime | None = None) -> 
 def public_summary(
     engine: Engine,
     *,
+    threshold: int = SUPPRESSION_THRESHOLD,
     municipality: str | None = None,
     period: str | None = None,
     support_type: str | None = None,
 ) -> dict[str, Any] | None:
     """Read only published cells. No marginal totals are generated."""
     with engine.connect() as connection:
+        connection.exec_driver_sql("BEGIN")
         metadata = connection.execute(text("""
             SELECT cutoff_at, simulated, source
             FROM public_summary_metadata WHERE singleton = 1
@@ -130,7 +119,7 @@ def public_summary(
             return None
 
         filters = ["count >= :threshold"]
-        parameters: dict[str, Any] = {"threshold": SUPPRESSION_THRESHOLD}
+        parameters: dict[str, Any] = {"threshold": threshold}
         for column, value in (
             ("municipality", municipality), ("period", period), ("support_type", support_type)
         ):
@@ -154,42 +143,3 @@ def public_summary(
             for row in cells
         ],
     }
-
-
-def territory_snapshots(path: Path, *, municipality: str | None = None, period: str | None = None) -> list[dict[str, Any]]:
-    """Load only snapshot rows representable by the unchanged OpenAPI contract."""
-    import csv
-
-    if not path.exists():
-        return []
-
-    allowed_levels = {"municipality", "department", "country"}
-    result: list[dict[str, Any]] = []
-    with path.open(encoding="utf-8", newline="") as handle:
-        for row in csv.DictReader(handle):
-            level = row.get("geography_level", "")
-            code = row.get("geography_code", "")
-            row_period = row.get("period", "")
-            if level not in allowed_levels or not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", row_period):
-                continue
-            if municipality is not None and code != municipality:
-                continue
-            if period is not None and row_period != period:
-                continue
-            try:
-                value = float(row["value"])
-            except (KeyError, ValueError) as exc:
-                raise ValueError("Territory snapshot contains an invalid value") from exc
-            result.append({
-                "geography_code": code,
-                "geography_level": level,
-                "provider": row.get("provider", ""),
-                "dataset": row.get("dataset", ""),
-                "indicator": row.get("indicator", ""),
-                "period": row_period,
-                "unit": row.get("unit", ""),
-                "value": value,
-                "fetched_at": row.get("fetched_at", ""),
-                "simulated": row.get("simulated", "").lower() == "true",
-            })
-    return result

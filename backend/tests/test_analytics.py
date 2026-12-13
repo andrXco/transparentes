@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from pathlib import Path
+from itertools import combinations
 from sqlite3 import connect
 from uuid import uuid4
 
@@ -7,10 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
-from app.analytics import public_summary, refresh_projection, territory_snapshots
+from app.analytics import public_summary, refresh_projection
 from app.analytics_cli import main as analytics_cli_main
-from app.analytics_routes import TERRITORY_SNAPSHOTS
-from app.config import Settings
+from app.cli import main
+from app.adapters.outbound.providers import build_providers
+from app.application.territory import territory_context
+from tests.test_imports import settings
 from app.main import create_app
 from conftest import MERCHANT_ID
 from sqlalchemy.exc import IntegrityError
@@ -76,6 +78,15 @@ def test_refresh_reconciles_deliveries_suppresses_cells_and_keeps_last_snapshot(
             response = client.get("/v1/public/summary")
             assert response.status_code == 200
             assert response.json() == summary
+            for field in ("digest", "merchant_id", "external_id", "document", MERCHANT_ID):
+                assert field not in response.text
+            filters = {"municipality": "66001", "period": "2026-12", "support_type": "capacitacion"}
+            for size in range(1, 4):
+                for keys in combinations(filters, size):
+                    params = {key: filters[key] for key in keys}
+                    payload = client.get("/v1/public/summary", params=params).json()
+                    assert payload == (summary | {"cells": []} if "support_type" in keys else summary)
+            assert public_summary(engine, threshold=6)["cells"] == []
             assert client.get("/v1/public/summary?support_type=capacitacion").json()["cells"] == []
             assert client.get("/v1/public/summary?municipality=66001&period=2026-12").json() == summary
             assert client.get("/v1/public/summary?municipality=6600").status_code == 422
@@ -132,25 +143,61 @@ def test_failed_sqlite_publish_keeps_previous_snapshot(pilot):
         engine.dispose()
 
 
-def test_territory_provider_returns_only_contract_compatible_snapshot_rows(tmp_path, monkeypatch):
-    snapshots = tmp_path / "indicadores.csv"
-    snapshots.write_text(
-        "geography_code,geography_level,provider,dataset,indicator,period,unit,value,fetched_at,simulated\n"
-        "66001,municipality,fixture,synthetic,shops,2026-12,count,12,2026-12-13T12:00:00Z,true\n"
-        "66001,metropolitan_area,fixture,synthetic,unemployment,2026-10,percent,9.6,2026-12-13T12:00:00Z,false\n"
-        "66001,municipality,fixture,synthetic,census,2018,percent,15.1,2026-12-13T12:00:00Z,false\n",
-        encoding="utf-8",
-    )
-    results = territory_snapshots(snapshots, municipality="66001", period="2026-12")
-    assert results == [{
-        "geography_code": "66001", "geography_level": "municipality", "provider": "fixture",
-        "dataset": "synthetic", "indicator": "shops", "period": "2026-12", "unit": "count",
-        "value": 12.0, "fetched_at": "2026-12-13T12:00:00Z", "simulated": True,
-    }]
+def test_seed_reconciles_before_and_after_delivery(settings):
+    assert main(["demo", "seed", "--city", "66001"], settings) == 0
+    assert main(["analytics", "refresh"], settings) == 0
+    with connect(settings.sqlite_path) as db:
+        assert db.execute("SELECT count(*) FROM merchant").fetchone() == (5,)
+        assert db.execute("SELECT count(*) FROM support").fetchone() == (7,)
+        assert db.execute("SELECT count(*) FROM public_summary_cell").fetchone() == (0,)
+        # Exercise a correction on one seeded case while six others remain pending.
+        support, source = db.execute("SELECT support_id, id FROM source_record LIMIT 1").fetchone()
+        db.execute("UPDATE support SET status='delivered' WHERE id=?", (support,))
+        delivery = str(uuid4())
+        for seq, kind, event, amount, target in [
+            (2, "delivered", delivery, 100, None),
+            (3, "corrected", str(uuid4()), 125, delivery),
+        ]:
+            db.execute("""
+                INSERT INTO support_event
+                (id, support_id, sequence, type, channel, actor_id, municipality, source_record_id,
+                 occurred_at, recorded_at, amount_cop, corrects_event_id, reason)
+                VALUES (?, ?, ?, ?, 'institution', 'demo', '66001', ?,
+                        '2026-12-12T14:30:00Z', '2026-12-12T14:31:00Z', ?, ?, ?)
+            """, (event, support, seq, kind, source, amount, target, "demo" if target else None))
+    assert main(["analytics", "refresh"], settings) == 0
+    with connect(settings.sqlite_path) as db:
+        totals = db.execute("SELECT sum(count), sum(amount_cop) FROM public_summary_cell").fetchone()
+        assert totals == (1, 125)
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/v1/public/summary").json()["cells"] == []
 
-    monkeypatch.setattr("app.analytics_routes.TERRITORY_SNAPSHOTS", snapshots)
-    with TestClient(create_app(Settings(_env_file=None, database_path=Path("data/missing.sqlite3")))) as client:
-        response = client.get("/v1/public/territories?municipality=66001&period=2026-12")
-        assert response.status_code == 200
-        assert response.json()["indicators"] == results
+
+def test_official_snapshots_keep_scope_and_public_payload_is_private(pilot):
+    records = territory_context("66001", *build_providers(pilot))
+    assert {r.geography_level for r in records} == {
+        "municipality", "metropolitan_area", "chamber_jurisdiction"
+    }
+    assert all(r.provider and not r.simulated for r in records)
+    with TestClient(create_app(pilot)) as client:
+        # D11: no current observation fits both public geography and month.
+        assert client.get("/v1/public/territories").json() == {"indicators": []}
         assert client.get("/v1/public/territories?period=2018").status_code == 422
+
+
+def test_public_territories_exposes_only_compatible_fields(pilot, monkeypatch):
+    record = territory_context("66001", *build_providers(pilot))[0]
+    example = record.model_copy(update={
+        "geography_level": "municipality", "geography_code": "66001", "geography_name": "Pereira",
+        "indicator": "example", "period": "2026-12", "provider": "fixture", "dataset": "example",
+    })
+    monkeypatch.setattr("app.analytics_routes.territory_context", lambda *args: [example])
+    with TestClient(create_app(pilot)) as client:
+        route = "/v1/public/territories?municipality=66001&period="
+        item, = client.get(route + "2026-12").json()["indicators"]
+        assert item["simulated"] is False and item["provider"] == "fixture"
+        assert set(item) == {
+            "geography_code", "geography_level", "provider", "dataset", "indicator",
+            "period", "unit", "value", "fetched_at", "simulated",
+        }
+        assert client.get(route + "2026-11").json()["indicators"] == []
