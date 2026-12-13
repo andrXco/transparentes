@@ -42,11 +42,11 @@ export default function Review({ go }: { go: (page: Page) => void }) {
     setPending(true);
     try {
       if (action === "duplicate") {
-        const result = await api.post("/v1/supports/{id}/duplicate-check", { path: { id }, auth: "institution" });
+        const result = await api.post("/v1/supports/{id}/duplicate-check", { path: { id }, auth: "institution", body: undefined });
         setMessage(result.status === "clear" ? "Comprobación completada sin revisión pendiente." :
           "Se requiere revisión. Alertas pendientes: " + result.alerts.filter((alert) => alert.status === "pending").length + ".");
       } else if (action === "claim") {
-        setClaim(await api.post("/v1/supports/{case_id}/merchant-claim", { path: { case_id: id }, auth: "institution" }));
+        setClaim(await api.post("/v1/supports/{case_id}/merchant-claim", { path: { case_id: id }, auth: "institution", body: undefined }));
       } else {
         await api.post("/v1/supports/{id}/events", {
           path: { id }, auth: "institution",
