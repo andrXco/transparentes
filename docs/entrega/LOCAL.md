@@ -31,7 +31,17 @@ docker compose down
 
 `docker compose down` detiene el entorno y conserva el volumen. Usa `docker compose up --build --wait` después de actualizar la rama para reconstruir la imagen y aplicar nuevas migraciones.
 
-La migración inicial crea las tablas de municipios, entidades, programas e identidad seudónima, y registra el código DIVIPOLA de Pereira. La carga de los apoyos ficticios forma parte del [importador del piloto](https://github.com/andrXco/transparentes/issues/6).
+La migración inicial crea las tablas de municipios, entidades, programas e identidad seudónima, y registra el código DIVIPOLA de Pereira.
+
+## Cargar los fixtures de Pereira
+
+El comando `demo seed` registra las entidades y programas ficticios y luego importa las dos fuentes de [`backend/fixtures/pereira`](../../backend/fixtures/pereira/README.md). Necesita `TRANSPARENTES_IDENTITY_KEY` en `backend/.env` o en el entorno.
+
+```sh
+docker compose exec api python -m app.cli demo seed --city 66001
+```
+
+Imprime un resumen por fuente y las filas que hay que revisar o reintentar, sin identidades. La primera carga crea 7 apoyos y rechaza una fila; repetirla deja los apoyos sin cambios. En modo nativo, ejecuta `uv run --locked --offline python -m app.cli demo seed --city 66001` desde `backend/`.
 
 ## Arranque nativo en Windows
 
