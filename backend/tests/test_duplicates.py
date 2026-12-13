@@ -79,7 +79,9 @@ def test_delivery_persists_alert_and_allows_delivery_after_resolution(pilot, pol
         assert blocked.status_code == 409
         assert blocked.json() == {"error": {"code": "duplicate_review_required"}}
         with connect(pilot.sqlite_path) as connection:
-            alert_id, = connection.execute("SELECT id FROM duplicate_alert").fetchone()
+            alert_id, = connection.execute(
+                "SELECT id FROM duplicate_alert WHERE support_id = ?", (support_id,)
+            ).fetchone()
             assert connection.execute(
                 "SELECT status FROM support WHERE id = ?", (support_id,)
             ).fetchone() == ("approved",)
