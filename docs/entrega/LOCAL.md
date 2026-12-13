@@ -45,6 +45,13 @@ Imprime un resumen por fuente y las filas que hay que revisar o reintentar, sin 
 
 ## Arranque nativo en Windows
 
+Para consultar reportes en la demo, configura las credenciales en
+`TRANSPARENTES_INSTITUTION_CREDENTIALS` con un token aleatorio distinto por
+actor. Asigna `"municipalities":["66001"]` a la credencial de
+`alcaldia-pereira`, `"municipalities":["76001"]` a la de `alcaldia-cali`
+y `"municipalities":["17001"]` a la de `alcaldia-manizales`.
+Sin ese campo, la credencial recibe una lista vacía de reportes.
+
 El [issue #1](https://github.com/andrXco/transparentes/issues/1) también se puede verificar con Python 3.12 a 3.14 y `uv` instalados. Desde la raíz, ejecuta en PowerShell:
 
 ```powershell

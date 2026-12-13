@@ -316,6 +316,28 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
+    get:
+      operationId: listReports
+      summary: Listar reportes de los municipios habilitados para la credencial
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Reportes recibidos. Sin municipios habilitados, la lista está vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [receipt_id, category, description, municipality, case_reference, status]
+                  properties:
+                    receipt_id: {$ref: '#/components/schemas/UUID'}
+                    category: {type: string}
+                    description: {type: string}
+                    municipality: {$ref: '#/components/schemas/Municipality'}
+                    case_reference: {type: [string, 'null']}
+                    status: {const: received}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
   /v1/public/summary:
     get:
       operationId: getPublicSummary

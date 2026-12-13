@@ -6,7 +6,50 @@ from uuid import UUID
 from fastapi.testclient import TestClient
 
 from app import report_routes
+from app.config import InstitutionalCredential
 from app.main import create_app
+
+
+def test_institution_can_only_list_reports_in_its_configured_municipalities(pilot):
+    municipal, private = pilot.institution_credentials
+    configured = InstitutionalCredential(
+        actor_id=municipal.actor_id,
+        organization_id=municipal.organization_id,
+        token=municipal.token,
+        municipalities=["66001", "17001"],
+    )
+    pilot.institution_credentials = [configured, private]
+    with TestClient(create_app(pilot)) as client:
+        receipt_ids = {}
+        for municipality in ("66001", "17001", "76001", None):
+            result = client.post("/v1/reports", json={
+                "category": "seguimiento",
+                "description": "Reporte ficticio",
+                "municipality": municipality,
+            })
+            assert result.status_code == 201
+            receipt_ids[municipality] = result.json()["receipt_id"]
+
+        assert client.get("/v1/reports").status_code == 401
+        private_headers = {"Authorization": f"Bearer {private.token.get_secret_value()}"}
+        unscoped = client.get("/v1/reports", headers=private_headers)
+        assert unscoped.status_code == 200
+        assert unscoped.json() == []
+
+        headers = {"Authorization": f"Bearer {configured.token.get_secret_value()}"}
+        scoped = client.get("/v1/reports", headers=headers)
+        assert scoped.status_code == 200
+        assert {report["municipality"]: report for report in scoped.json()} == {
+            municipality: {
+                "receipt_id": receipt_ids[municipality],
+                "category": "seguimiento",
+                "description": "Reporte ficticio",
+                "municipality": municipality,
+                "case_reference": None,
+                "status": "received",
+            }
+            for municipality in ("66001", "17001")
+        }
 
 
 def test_report_returns_only_receipt_and_stores_no_sender(pilot, caplog):

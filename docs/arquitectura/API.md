@@ -82,3 +82,10 @@ La recepción admite hasta 30 reportes por minuto para toda la instancia
 que comparte la base de datos. Al alcanzar el límite devuelve
 `429 rate_limited`. El límite usa la hora de recepción de los reportes
 y el backend no guarda la IP ni campos de identificación del remitente.
+
+`GET /v1/reports` requiere una credencial institucional. Devuelve una
+lista de reportes con su acuse, categoría, descripción, municipio,
+referencia del caso y estado `received`. La lista incluye únicamente
+municipios asignados a esa credencial. Sin cobertura configurada devuelve
+`200` con una lista vacía. Los reportes sin municipio quedan fuera de la
+consulta institucional.

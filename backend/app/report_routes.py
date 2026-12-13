@@ -1,14 +1,16 @@
 from logging import LogRecord
 from time import time
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import unquote
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 
+from app.config import InstitutionalCredential
 from app.errors import ApiError, error_responses
+from app.institution_auth import institution_actor
 from app.unit_of_work import UnitOfWork
 
 router = APIRouter(prefix="/v1/reports")
@@ -38,6 +40,33 @@ class ReportInput(BaseModel):
 
 class ReportReceipt(BaseModel):
     receipt_id: UUID
+
+
+class InstitutionalReport(ReportReceipt):
+    category: str
+    description: str
+    municipality: str
+    case_reference: str | None
+    status: Literal["received"]
+
+
+@router.get("", operation_id="listReports", responses=error_responses(401))
+def list_reports(
+    request: Request,
+    actor: Annotated[InstitutionalCredential, Depends(institution_actor)],
+) -> list[InstitutionalReport]:
+    if not actor.municipalities:
+        return []
+
+    query = text("""
+        SELECT receipt_id, category, description, municipality, case_reference, 'received' AS status
+        FROM citizen_report
+        WHERE municipality IN :municipalities
+        ORDER BY received_at DESC, receipt_id
+    """).bindparams(bindparam("municipalities", expanding=True))
+    with UnitOfWork(request.app.state.engine).read() as connection:
+        reports = connection.execute(query, {"municipalities": actor.municipalities}).mappings()
+        return [InstitutionalReport.model_validate(report) for report in reports]
 
 
 @router.post("", operation_id="submitReport", status_code=201, responses=error_responses(422, 429))
