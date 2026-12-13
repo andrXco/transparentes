@@ -1,20 +1,41 @@
-# Primera fase · Base de datos de Pereira en Firebase
+# Entorno local y primer piloto de Pereira
 
 [Índice de documentación](../README.md) · [Plan por fases](MVP.md)
 
-El primer incremento implementa en Firebase la base de datos de apoyos de Pereira (`66001`). Los registros de prueba representan fuentes simuladas y conservan la procedencia del apoyo y su estado inicial.
+El equipo empieza con un entorno común de Docker Compose. La API usa SQLite como base relacional para el piloto local, con datos ficticios de Pereira (`66001`). La plataforma de despliegue se define después de validar la demo.
 
-## Resultado de la fase
+## Arrancar con Docker Compose
 
-- Definir el servicio de base de datos de Firebase y el modelo inicial de apoyos de Pereira.
-- Cargar registros ficticios de Pereira y poder consultarlos en Firebase.
-- Comprobar que cada registro conserva su municipio, fuente y estado, con acceso limitado a quienes estén autorizados.
+Desde la raíz del repositorio, con Docker en modo de contenedores Linux y Compose 2.24 o posterior:
 
-La siguiente fase prueba el recorrido completo del apoyo en Pereira. Después se incorporan las otras ciudades, el tablero y, en la fase final, WhatsApp. [Secuencia de implementación](MVP.md#secuencia-de-implementación)
+```sh
+docker compose up --build --wait
+```
 
-## Backend reproducible con SQLite
+La primera construcción descarga las imágenes base e instala las dependencias de `backend/uv.lock`. Al arrancar, el contenedor aplica las migraciones de Alembic y después inicia FastAPI.
 
-El piloto local del [issue #1](https://github.com/andrXco/transparentes/issues/1) usa datos ficticios y SQLite. En Windows, desde un checkout limpio con Python 3.12 a 3.14 y `uv`, ejecuta en PowerShell:
+| Para comprobar… | Abre |
+| --- | --- |
+| Salud del servicio | [`/health`](http://127.0.0.1:8000/health) |
+| Swagger UI | [`/docs`](http://127.0.0.1:8000/docs) |
+| Esquema de las rutas implementadas | [`/openapi.json`](http://127.0.0.1:8000/openapi.json) |
+
+Si el puerto 8000 está ocupado, define `TRANSPARENTES_PORT=8001` en el entorno de la terminal o en un archivo `.env` en la raíz, y abre el puerto configurado. El archivo `backend/.env` es opcional y se usa para las variables de la aplicación. Compose fija la ruta de SQLite dentro del volumen `sqlite-data`.
+
+```sh
+docker compose ps
+docker compose logs api
+docker compose exec api alembic current
+docker compose down
+```
+
+`docker compose down` detiene el entorno y conserva el volumen. Usa `docker compose up --build --wait` después de actualizar la rama para reconstruir la imagen y aplicar nuevas migraciones.
+
+La migración inicial crea las tablas de municipios, entidades, programas e identidad seudónima, y registra el código DIVIPOLA de Pereira. La carga de los apoyos ficticios forma parte del [importador del piloto](https://github.com/andrXco/transparentes/issues/6).
+
+## Arranque nativo en Windows
+
+El [issue #1](https://github.com/andrXco/transparentes/issues/1) también se puede verificar con Python 3.12 a 3.14 y `uv` instalados. Desde la raíz, ejecuta en PowerShell:
 
 ```powershell
 Set-Location backend
@@ -24,13 +45,6 @@ uv run --locked --offline alembic upgrade head
 uv run --locked --offline uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Con Uvicorn en ejecución, usa otra terminal para comprobar la API:
+En modo nativo, SQLite usa `backend/data/transparentes.sqlite3` por defecto. Define `TRANSPARENTES_DATABASE_PATH` en el entorno o en `backend/.env` para usar otra ruta. Las rutas relativas se resuelven desde `backend/`.
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-(Invoke-RestMethod http://127.0.0.1:8000/openapi.json).openapi
-```
-
-La primera migración crea las tablas de municipios, entidades, programas e identidad seudónima y deja disponible el código DIVIPOLA de Pereira. SQLite escribe en `backend/data/transparentes.sqlite3` por defecto. Define `TRANSPARENTES_DATABASE_PATH` en el entorno o en `backend/.env` para usar otra ruta. Las rutas relativas se resuelven desde `backend/`.
-
-Desde `backend/`, `uv run --locked --offline pytest` valida la migración repetida, salud y OpenAPI sobre una base temporal. Una vez instaladas las dependencias, estos comandos funcionan sin red ni servicios remotos.
+Desde `backend/`, ejecuta `uv run --locked --offline pytest` para verificar la migración y la API. Una vez instaladas las dependencias, las verificaciones locales funcionan sin conexión.

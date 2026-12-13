@@ -11,7 +11,7 @@ skinparam shadowing false
 *** Entrega declarada, con consulta privada y tablero público
 *** Historial verificable y revisión de coincidencias
 ** Base de datos inicial
-*** Firebase para los registros de Pereira
+*** SQLite local para los registros de Pereira
 *** Modelo y servicio específico por definir
 
 left side
@@ -21,7 +21,7 @@ left side
 *** Contratos, datos, frontend y backend
 *** Verificación, demo y pitch
 ** Fases de implementación
-*** 1 · Base de datos de Pereira en Firebase
+*** 1 · Docker Compose y base relacional de Pereira
 *** 2 · Flujo de apoyos en Pereira
 *** 3 · Cruce con Cali y Manizales
 *** 4 · Tablero público y demo
