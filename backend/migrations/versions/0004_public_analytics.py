@@ -24,6 +24,8 @@ def upgrade() -> None:
         sa.Column("period", sa.String(7), primary_key=True),
         sa.Column("support_type", sa.String(40), primary_key=True),
         sa.Column("count", sa.Integer(), nullable=False),
+        sa.Column("merchant_count", sa.Integer(), nullable=False),
+        sa.CheckConstraint("merchant_count BETWEEN 1 AND count", name="ck_summary_merchant_count"),
         sa.Column("amount_cop", sa.BigInteger(), nullable=False),
         sa.CheckConstraint("count >= 0", name="ck_summary_count_nonnegative"),
         sa.CheckConstraint("amount_cop BETWEEN 0 AND 9007199254740991", name="ck_summary_amount_range"),

@@ -21,15 +21,24 @@ from conftest import MERCHANT_ID
 from sqlalchemy.exc import IntegrityError
 
 
-def add_support(connection, *, support_type="bono", amount=100, status="delivered", corrected_amount=None):
+def merchants(connection):
+    ids = [MERCHANT_ID]
+    for index in range(4):
+        ids.append(str(uuid4()))
+        connection.execute("INSERT INTO merchant VALUES (?, ?, ?)", (ids[-1], f"{index:064x}", 1))
+    return ids
+
+
+def add_support(connection, *, support_type="bono", amount=100, status="delivered",
+                corrected_amount=None, merchant=MERCHANT_ID):
     support_id, case_id, source_id, event_id = (str(uuid4()) for _ in range(4))
     connection.execute(
         "INSERT INTO support VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (support_id, case_id, MERCHANT_ID, "reactivacion", "66001", support_type, status),
+        (support_id, case_id, merchant, "reactivacion", "66001", support_type, status),
     )
     connection.execute(
         "INSERT INTO source_record VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (source_id, support_id, MERCHANT_ID, "municipal", "66001", "synthetic", event_id, "2026-12-12T14:00:00Z"),
+        (source_id, support_id, merchant, "municipal", "66001", "synthetic", event_id, "2026-12-12T14:00:00Z"),
     )
     connection.execute("""
         INSERT INTO support_event
@@ -50,8 +59,8 @@ def add_support(connection, *, support_type="bono", amount=100, status="delivere
 
 def test_refresh_reconciles_deliveries_suppresses_cells_and_keeps_last_snapshot(pilot):
     with connect(pilot.sqlite_path) as connection:
-        for index in range(5):
-            add_support(connection, amount=100, corrected_amount=125 if index == 0 else None)
+        for index, merchant in enumerate(merchants(connection)):
+            add_support(connection, merchant=merchant, corrected_amount=125 if index == 0 else None)
         for _ in range(4):
             add_support(connection, support_type="capacitacion", amount=50)
         support_id, case_id = str(uuid4()), str(uuid4())
@@ -103,6 +112,51 @@ def test_refresh_reconciles_deliveries_suppresses_cells_and_keeps_last_snapshot(
         engine.dispose()
 
 
+def test_d6_filters_cannot_reconstruct_either_hidden_group(pilot):
+    from app.adapters.outbound.analytics import DuckDBGateway
+
+    with connect(pilot.sqlite_path) as db:
+        ids = merchants(db)
+        for kind, buyers in {
+            "visible": ids + ids[:1],
+            "few_deliveries": ids,
+            "few_merchants": ids[:4] + ids[:2],
+        }.items():
+            for merchant in buyers:
+                add_support(db, support_type=kind, merchant=merchant)
+
+    class InspectGateway(DuckDBGateway):
+        def aggregate(self, deliveries):
+            assert sorted(deliveries) == sorted(
+                [("66001", "2026-12", "visible", 100, 5)] * 6
+                + [("66001", "2026-12", "few_deliveries", 100, 5)] * 5
+                + [("66001", "2026-12", "few_merchants", 100, 4)] * 6
+            )
+            return super().aggregate(deliveries)
+
+    settings = pilot.model_copy(update={"suppression_threshold": 6})
+    with TestClient(create_app(settings)) as client:
+        engine = client.app.state.engine
+        refresh_projection(engine, gateway=InspectGateway())
+        assert [r["support_type"] for r in public_summary(engine, threshold=1)["cells"]] == [
+            "few_deliveries", "visible"
+        ]
+        url = "/v1/public/summary"
+        summary = client.get(url).json()
+        assert set(summary) == {"cells", "source", "simulated", "cutoff_at"}
+        assert summary["cells"] == [{
+            "municipality": "66001", "period": "2026-12", "support_type": "visible",
+            "count": 6, "amount_cop": 600,
+        }]
+        for kind in ("few_deliveries", "few_merchants"):
+            filters = {"municipality": "66001", "period": "2026-12", "support_type": kind}
+            for size in range(1, 4):
+                for keys in combinations(filters, size):
+                    params = {key: filters[key] for key in keys}
+                    expected = summary | {"cells": []} if "support_type" in keys else summary
+                    assert client.get(url, params=params).json() == expected
+
+
 def test_summary_without_successful_refresh_is_unavailable(pilot):
     with TestClient(create_app(pilot)) as client:
         assert client.get("/v1/public/summary").status_code == 503
@@ -123,8 +177,8 @@ def test_analytics_refresh_command_is_local_and_rebuildable(pilot):
 
 def test_failed_sqlite_publish_keeps_previous_snapshot(pilot):
     with connect(pilot.sqlite_path) as connection:
-        for _ in range(5):
-            add_support(connection)
+        for merchant in merchants(connection):
+            add_support(connection, merchant=merchant)
 
     engine = create_engine(f"sqlite:///{pilot.sqlite_path}")
     try:
@@ -168,10 +222,18 @@ def test_seed_reconciles_before_and_after_delivery(settings):
                 VALUES (?, ?, ?, ?, 'institution', 'demo', '66001', ?,
                         '2026-12-12T14:30:00Z', '2026-12-12T14:31:00Z', ?, ?, ?)
             """, (event, support, seq, kind, source, amount, target, "demo" if target else None))
+        db.execute("""
+            INSERT INTO support_event
+            (id, support_id, sequence, type, channel, actor_id, municipality, source_record_id,
+             occurred_at, recorded_at, recovery_result)
+            VALUES (?, ?, 4, 'recovery_reported', 'institution', 'demo', '66001', ?,
+                    '2026-12-13T14:30:00Z', '2026-12-13T14:31:00Z', 'reactivated')
+        """, (str(uuid4()), support, source))
     assert main(["analytics", "refresh"], settings) == 0
     with connect(settings.sqlite_path) as db:
-        totals = db.execute("SELECT sum(count), sum(amount_cop) FROM public_summary_cell").fetchone()
-        assert totals == (1, 125)
+        assert db.execute(
+            "SELECT count, amount_cop, merchant_count FROM public_summary_cell"
+        ).fetchall() == [(1, 125, 1)]
     with TestClient(create_app(settings)) as client:
         assert client.get("/v1/public/summary").json()["cells"] == []
 

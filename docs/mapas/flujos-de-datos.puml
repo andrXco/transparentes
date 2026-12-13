@@ -28,14 +28,14 @@ rectangle "Publicación · Proyecciones reconstruibles" {
   database "DuckDB local" as DuckDB
   database "MotherDuck opcional" as MotherDuck
   component "Tablero público\nAgregados, supresión y fecha de corte" as Tablero
-  Lotes --> DuckDB
+  Lotes --> DuckDB : municipio, mes, tipo, monto\ny conteo sin identificadores
   Lotes ..> MotherDuck : exportación agregada
   database "Celdas y corte en SQLite" as Proyeccion
   DuckDB --> Proyeccion : publicación atómica
-  Proyeccion --> Tablero : celdas visibles
+  Proyeccion --> Tablero : D6 · umbral de entregas y\nal menos 5 comerciantes
   MotherDuck ..> Tablero : al habilitar
 }
 
-SQLite --> Lotes : entregas vigentes
+SQLite --> Lotes : entregas vigentes y conteo\nde comerciantes distintos por celda
 Snapshots --> Tablero : indicadores con su nivel y periodo de origen (D11), por separado
 @enduml

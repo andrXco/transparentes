@@ -1,6 +1,8 @@
 # Proyección pública local
 
-El refresco lee apoyos con estado `delivered` y su evento `delivered` vigente. Sigue la cadena de correcciones autorizadas para usar el monto efectivo, conserva el mes de la entrega original y deja fuera solicitudes y casos pendientes. DuckDB agrega únicamente municipio, mes, tipo y monto. Ningún identificador de comerciante, caso, fuente o evento se copia a la proyección.
+El refresco lee apoyos con estado `delivered`. Sigue la cadena de correcciones para usar el monto efectivo, conserva el mes de la entrega original y deja fuera solicitudes y casos pendientes. Un reporte de recuperación posterior (`recovery_reported`) conserva el estado `delivered` y la entrega sigue contando una sola vez por su monto corregido.
+
+En la misma consulta SQLite cuenta comerciantes distintos por municipio, mes de entrega y tipo. DuckDB recibe esas tres dimensiones, el monto efectivo y el conteo de comerciantes de la celda. El conteo se repite por entrega y se toma una sola vez por grupo. Ningún identificador de comerciante, caso, fuente o evento pasa a DuckDB.
 
 El resultado se publica en `public_summary_cell` y `public_summary_metadata` dentro de SQLite en una transacción. Si la lectura, agregación o escritura falla, la transacción conserva el último resumen y su fecha de corte. El resumen indica `simulated: true` y la procedencia `Piloto local SQLite`.
 
@@ -18,8 +20,8 @@ Los siete apoyos de cinco comerciantes están pendientes tras la carga. El resum
 
 ## Tablas y privacidad
 
-La clave de cada fila de `public_summary_cell` combina municipio, mes y tipo. Sus medidas son el número de entregas y el monto en COP. La fila única de `public_summary_metadata` conserva corte UTC, procedencia y simulación. Son datos reconstruibles. La propuesta de actualización de MODELO.md queda sujeta a aprobación.
+La migración `0004` crea dos tablas reconstruibles. La clave de `public_summary_cell` combina `municipality`, `period` y `support_type`. Sus medidas son `count` (entregas), `amount_cop` (monto en COP) y `merchant_count` (comerciantes distintos). Esta última se conserva para aplicar la supresión al leer y nunca se publica. La fila única de `public_summary_metadata` conserva `singleton = 1`, corte UTC (`cutoff_at`), procedencia (`source`) y simulación (`simulated`).
 
-`GET /v1/public/summary` filtra celdas fijas sin totales marginales. D6 propone un mínimo de cinco entregas, configurable con `TRANSPARENTES_SUPPRESSION_THRESHOLD`. Las combinaciones de filtros no permiten reagrupar filas ocultas.
+`GET /v1/public/summary` aplica D6 a celdas fijas sin totales marginales. Cada celda requiere al menos `TRANSPARENTES_SUPPRESSION_THRESHOLD` entregas (5 por defecto) y al menos 5 comerciantes distintos. Con un umbral de 6, cinco entregas a cinco comerciantes quedan ocultas, al igual que seis entregas a cuatro comerciantes. Seis entregas a cinco comerciantes sí se publican. Ningún filtro reagrupa las celdas ocultas.
 
 `GET /v1/public/territories` usa exclusivamente snapshots locales de Croma y Socrata mediante los puertos territoriales. Mantiene proveedor, fuente y `simulated: false`. D11 sigue pendiente. El contrato vigente admite meses y niveles municipal, departamental o nacional. Las observaciones censales anuales, metropolitanas y de jurisdicción de cámara se conservan en los proveedores y se omiten de la respuesta. Por eso Pereira devuelve `{"indicators":[]}` con los snapshots actuales.

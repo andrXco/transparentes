@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from app.adapters.outbound.analytics import DuckDBGateway
-from app.application.analytics import AnalyticsGateway
+from app.application.analytics import AnalyticsGateway, Delivery
 from app.analytics_models import SummaryCell
 from app.config import SUPPRESSION_THRESHOLD
 
@@ -17,19 +17,28 @@ from app.config import SUPPRESSION_THRESHOLD
 SUMMARY_SOURCE = "Piloto local SQLite"
 
 
-def current_deliveries(engine: Engine) -> list[tuple[str, str, str, int]]:
-    """Return only municipality, delivery month, type, and effective amount.
+def current_deliveries(engine: Engine) -> list[Delivery]:
+    """Return effective deliveries with the distinct merchant count of their cell.
 
     Identities, source IDs, case IDs, and event IDs stay inside the operational
     database and are never copied into the analytical store.
     """
     with engine.connect() as connection:
         rows = connection.execute(text("""
-            SELECT s.id AS support_id, s.municipality, s.support_type,
+            WITH coverage AS (
+                SELECT s.municipality, s.support_type, substr(d.occurred_at, 1, 7) AS period,
+                       COUNT(DISTINCT s.merchant_id) AS merchant_count
+                FROM support s JOIN support_event d ON d.support_id = s.id
+                WHERE s.status = 'delivered' AND d.type = 'delivered'
+                GROUP BY s.municipality, s.support_type, substr(d.occurred_at, 1, 7)
+            )
+            SELECT s.id AS support_id, s.municipality, s.support_type, c.merchant_count,
                    e.id AS event_id, e.type, e.sequence, e.occurred_at,
                    e.amount_cop, e.corrects_event_id
             FROM support AS s
             JOIN support_event AS e ON e.support_id = s.id
+            LEFT JOIN coverage c ON e.type = 'delivered' AND c.municipality = s.municipality
+                AND c.support_type = s.support_type AND c.period = substr(e.occurred_at, 1, 7)
             WHERE s.status = 'delivered' AND e.type IN ('delivered', 'corrected')
             ORDER BY s.id, e.sequence
         """)).mappings().all()
@@ -38,7 +47,7 @@ def current_deliveries(engine: Engine) -> list[tuple[str, str, str, int]]:
     for row in rows:
         by_support[row["support_id"]].append(row)
 
-    deliveries: list[tuple[str, str, str, int]] = []
+    deliveries: list[Delivery] = []
     for events in by_support.values():
         delivered = [event for event in events if event["type"] == "delivered"]
         if len(delivered) != 1:
@@ -58,7 +67,8 @@ def current_deliveries(engine: Engine) -> list[tuple[str, str, str, int]]:
         if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", period):
             raise ValueError("Delivery event has an invalid timestamp")
         deliveries.append((
-            events[0]["municipality"], period, events[0]["support_type"], effective["amount_cop"]
+            events[0]["municipality"], period, events[0]["support_type"], effective["amount_cop"],
+            delivered[0]["merchant_count"],
         ))
     return deliveries
 
@@ -77,7 +87,7 @@ def refresh_projection(
     timestamp = timestamp.replace("+00:00", "Z")
 
     aggregated = gateway.aggregate(deliveries)
-    for city, month, kind, count, amount in aggregated:
+    for city, month, kind, count, amount, _ in aggregated:
         SummaryCell(municipality=city, period=month, support_type=kind, count=count, amount_cop=amount)
 
     with engine.begin() as connection:
@@ -85,11 +95,12 @@ def refresh_projection(
         connection.execute(text("DELETE FROM public_summary_cell"))
         if aggregated:
             connection.execute(text("""
-                INSERT INTO public_summary_cell (municipality, period, support_type, count, amount_cop)
-                VALUES (:municipality, :period, :support_type, :count, :amount_cop)
+                INSERT INTO public_summary_cell
+                    (municipality, period, support_type, count, amount_cop, merchant_count)
+                VALUES (:municipality, :period, :support_type, :count, :amount_cop, :merchant_count)
             """), [
                 {"municipality": row[0], "period": row[1], "support_type": row[2],
-                 "count": row[3], "amount_cop": row[4]}
+                 "count": row[3], "amount_cop": row[4], "merchant_count": row[5]}
                 for row in aggregated
             ])
         connection.execute(text("DELETE FROM public_summary_metadata"))
@@ -118,7 +129,7 @@ def public_summary(
         if metadata is None:
             return None
 
-        filters = ["count >= :threshold"]
+        filters = ["count >= :threshold", "merchant_count >= 5"]
         parameters: dict[str, Any] = {"threshold": threshold}
         for column, value in (
             ("municipality", municipality), ("period", period), ("support_type", support_type)
