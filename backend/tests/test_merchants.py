@@ -68,7 +68,10 @@ def test_private_case_is_owner_scoped_and_confirmation_is_idempotent(pilot):
         assert confirmation.json()["type"] == "merchant_confirmed"
         assert client.post(confirm_route, headers=own_credentials).json() == confirmation.json()
         history = client.get(route, headers=own_credentials).json()
-        assert set(history) == {"case_id", "municipality", "support_type", "status", "events"}
+        assert set(history) == {
+            "case_id", "municipality", "support_type", "status", "events", "evidence_count", "evidence_sha256",
+        }
+        assert history["evidence_count"] == 0 and history["evidence_sha256"] == []
         assert [event["type"] for event in history["events"]] == [
             "registered", "review_started", "approved", "delivered", "merchant_confirmed",
         ]

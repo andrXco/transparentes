@@ -19,6 +19,7 @@ El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo dis
 | `support_event` | ID (PK), apoyo (FK), secuencia, tipo, actor y canal, monto COP opcional, fechas de ocurrencia y registro, fuente si aplica y referencia a corrección si existe. En fase de integridad se añaden versión de serialización, hash previo y hash del evento. |
 | `duplicate_alert` | ID (PK), apoyo evaluado y apoyo candidato (dos FK a `support`), regla, motivo, estado y resolución. |
 | `citizen_report` | ID (PK), apoyo opcional (FK), categoría, descripción, fecha, estado y referencia de acuse. |
+| `delivery_evidence` | ID (PK), evento de entrega o corrección (FK a `support_event`), `sha256`, tipo real del archivo (PDF, JPEG o PNG), tamaño en bytes, actor que lo subió y fecha. El archivo vive en el volumen persistente con su `sha256` como nombre, fuera de SQLite. La evidencia no forma parte de `canonical_event_v1` ni de la cadena de hashes. |
 
 `support` identifica el caso trazable aunque la primera evidencia sea una solicitud o una declaración institucional importada. Solicitudes, aprobaciones y entregas se representan como eventos del caso. Como propuesta inicial, el estado puede avanzar de registrado a revisión, aprobado y entregado, con rechazo cuando lo declare la entidad. Una confirmación del comerciante y un resultado de recuperación se representan por separado. Si se incorporan entregas parciales, su contabilización y representación requieren acordar el contrato.
 
@@ -29,6 +30,7 @@ El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo dis
 - Cada evento pertenece a un apoyo. El alta de un apoyo conserva al menos un evento inicial. La secuencia es única por apoyo.
 - Cada alerta apunta a un apoyo evaluado y un candidato distintos. Un apoyo puede aparecer en varias alertas y en cualquiera de los dos roles.
 - Cada reporte puede referenciar un apoyo si se dispone del vínculo autorizado. Un apoyo puede recibir varios reportes.
+- Cada evidencia pertenece a un evento `delivered` o `corrected`. Un evento puede tener varias evidencias, y un mismo archivo (`sha256`) se registra una sola vez por evento.
 - La clave de idempotencia de origen es organización + sistema + ID externo. El alcance de la identidad por HMAC cruza municipios. Un mismo comerciante puede tener apoyos legítimos de distintos programas.
 - La huella y la versión de clave forman una combinación única. La versión corresponde a la clave que produjo la huella.
 - Las entregas contabilizadas se derivan de eventos de entrega vigentes, con correcciones aplicadas. La unidad monetaria inicial es COP entero. La fecha de ocurrencia y la de registro se conservan en UTC.
