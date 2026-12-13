@@ -6,16 +6,29 @@ from sqlalchemy.exc import SQLAlchemyError
 from fastapi import APIRouter, Query, Request
 
 from app.analytics import public_summary
-from app.analytics_models import PublicSummary, PublicTerritories
+from app.analytics_models import (
+    TERRITORY_PERIOD_PATTERN,
+    PublicSummary,
+    PublicTerritories,
+    TerritoryIndicator,
+    TerritoryPeriodType,
+)
 from app.adapters.outbound.providers import build_providers
-from app.application.ports import ProviderError
+from app.application.ports import IndicatorRecord, ProviderError
 from app.application.territory import territory_context
-from app.analytics_models import TerritoryIndicator
 from app.errors import ApiError, error_responses
 
 router = APIRouter(prefix="/v1/public")
 PERIOD_PATTERN = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
+# Source period types that the public contract names differently: a register extract is a monthly cut.
+PUBLIC_PERIOD_TYPES = {"register_extract": "month"}
 
+
+def public_indicator(record: IndicatorRecord) -> TerritoryIndicator:
+    """Publish a record at its own geography and period (D11), without relabelling either."""
+    fields = record.model_dump(include=set(TerritoryIndicator.model_fields))
+    fields["period_type"] = PUBLIC_PERIOD_TYPES.get(record.period_type, record.period_type)
+    return TerritoryIndicator.model_validate(fields)
 
 
 @router.get(
@@ -52,20 +65,18 @@ def summary(
 def territories(
     request: Request,
     municipality: Annotated[str | None, Query(pattern=r"^[0-9]{5}$")] = None,
-    period: Annotated[str | None, Query(pattern=PERIOD_PATTERN)] = None,
+    period: Annotated[str | None, Query(pattern=TERRITORY_PERIOD_PATTERN)] = None,
+    period_type: TerritoryPeriodType | None = None,
 ) -> PublicTerritories:
     try:
         if municipality not in (None, "66001"):
             return PublicTerritories(indicators=[])
         settings = request.app.state.settings.model_copy(update={"territory_source": "snapshot"})
-        records = territory_context("66001", *build_providers(settings))
-        # D11: never relabel chamber, metro or census records to fit the public schema.
-        rows = [
-            record.model_dump(include=set(TerritoryIndicator.model_fields))
-            for record in records
-            if record.geography_level in {"municipality", "department", "country"}
-            and len(record.period) == 7 and (period is None or record.period == period)
-        ]
-        return PublicTerritories.model_validate({"indicators": rows})
+        indicators = [public_indicator(record) for record in territory_context("66001", *build_providers(settings))]
+        return PublicTerritories(indicators=[
+            indicator for indicator in indicators
+            if (period is None or indicator.period == period)
+            and (period_type is None or indicator.period_type == period_type)
+        ])
     except (ProviderError, OSError, ValueError) as exc:
         raise ApiError(503, "unavailable") from exc

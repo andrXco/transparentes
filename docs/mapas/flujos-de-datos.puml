@@ -15,8 +15,8 @@ rectangle "Operación · Datos sintéticos" {
 
 rectangle "Contexto territorial · Datos abiertos" {
   cloud "Socrata y Croma\nDatos.gov.co y cifras DANE" as Abiertos
-  file "Fixtures locales" as Fixtures
-  component "Normalización contextual\nProveedor, periodo, unidad y nivel" as Normalizacion
+  file "Snapshots versionados\nbackend/snapshots" as Fixtures
+  component "Normalización contextual\nProveedor, periodo y su tipo, unidad y nivel" as Normalizacion
   artifact "Snapshots con procedencia" as Snapshots
   Abiertos --> Normalizacion : al habilitar
   Fixtures --> Normalizacion : piloto local
@@ -37,5 +37,5 @@ rectangle "Publicación · Proyecciones reconstruibles" {
 }
 
 SQLite --> Lotes : entregas vigentes
-Snapshots --> Tablero : indicadores compatibles por separado
+Snapshots --> Tablero : indicadores con su nivel y periodo de origen (D11), por separado
 @enduml

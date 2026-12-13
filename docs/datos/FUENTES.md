@@ -20,6 +20,15 @@
 
 **Estadístico.** Registrar proveedor, dataset, descripción del indicador, periodo, unidad, código territorial, nivel geográfico y fecha de consulta. Una cifra de informalidad describe contexto y requiere un denominador verificable para calcular cobertura. Una cifra departamental conserva su nivel aunque se visualice al lado de indicadores municipales.
 
+Cobertura que publica `GET /v1/public/territories` para Pereira (`66001`), sin reetiquetar ninguna cifra como municipal (D11):
+
+| Indicador | Fuente | Nivel | Cobertura real | Periodo |
+| --- | --- | --- | --- | --- |
+| Tasa de desocupación (TD) | DANE GEIH vía Croma | `metropolitan_area` | Pereira A.M.: Pereira, Dosquebradas y La Virginia | `2026-10`, `rolling_quarter` (agosto a octubre) |
+| IPM total | DANE vía Croma | `municipality` | Pereira | `2018`, `census_year` |
+| Privación por trabajo informal | DANE vía Croma | `municipality` | Pereira; mide hogares en 2018, no la informalidad actual | `2018`, `census_year` |
+| Matrículas activas de personas naturales | Confecámaras RUES vía datos.gov.co | `chamber_jurisdiction` | Jurisdicción de la Cámara de Comercio de Pereira, que no equivale al municipio | `2026-12`, `month` (extracto del registro) |
+
 **Analítico.** El snapshot incluye fecha de corte, origen y marca de simulación. Si un proveedor público está caído, usar el último snapshot disponible o un fixture claramente señalado. Las consultas del tablero se sirven desde la proyección y conservan la fecha de la actualización efectiva.
 
 ## Antes de activar un proveedor
