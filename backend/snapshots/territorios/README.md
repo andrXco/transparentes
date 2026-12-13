@@ -34,7 +34,7 @@ Cada cifra conserva el nivel en que la publica su fuente. `city_divipola` solo i
 | Campo | Valor |
 | --- | --- |
 | Documento oficial | [`anexo-censal-pobreza-municipal-2018.xlsx`](https://www.dane.gov.co/files/investigaciones/condiciones_vida/pobreza/2018/informacion-censal/anexo-censal-pobreza-municipal-2018.xlsx) |
-| Consulta | Croma `dane_municipal_ipm` con `territory_code` |
+| Consulta | Croma `POST /co/dane/municipal-ipm/v1` con `territory_code` |
 | Indicadores | IPM total y privación por trabajo informal, porcentaje de hogares |
 | Periodo | Censo Nacional de Población y Vivienda 2018. Es la cifra municipal más reciente, no una medición actual. |
 | Cobertura | Los 1.122 municipios |
@@ -51,6 +51,85 @@ Cada cifra conserva el nivel en que la publica su fuente. `city_divipola` solo i
 | Indicador | Matrículas mercantiles activas de personas naturales |
 | Periodo | Extracto del registro actualizado el 2026-12-11T19:35:51Z |
 | Cobertura | Las 57 cámaras de comercio del país, por jurisdicción de cámara |
+
+## Integración con los proveedores
+
+Estado al 2026-12-13. Los snapshots de Croma se tomaron con el conector de Croma de Claude, no con un cliente HTTP del backend; el adaptador HTTP queda para #30. Las consultas del RUES se hicieron por HTTP anónimo.
+
+### Autenticación
+
+| Proveedor | Credencial | Variable de entorno propuesta |
+| --- | --- | --- |
+| Croma (`https://api.croma.run`) | API key de organización en `Authorization: Bearer <llave>`. Las llaves personales se rechazan con 401. Se crean en la plataforma de Croma y se muestran una sola vez. | `TRANSPARENTES_CROMA_API_KEY` |
+| Socrata / datos.gov.co | Ninguna para consultas simples con `/resource/<id>.json` (SODA 2.x): las consultas de este README funcionaron sin token. Un app token opcional en `X-App-Token` sube el límite de tasa. La documentación de SODA 3.0 (`/api/v3/views/<id>/query.json`) exige token o usuario. | `TRANSPARENTES_SOCRATA_APP_TOKEN` (opcional) |
+
+Los nombres de las variables son una propuesta para #30. Todavía no están en `.env.example` ni en `app/config.py`, y ningún valor se guarda en el repositorio.
+
+### Cuotas, límites y costo
+
+| Proveedor | Qué dice la documentación |
+| --- | --- |
+| Croma | Cupo por organización, no por llave. Cada consulta a un dataset del DANE cuesta 1 crédito; un acierto de caché (`X-Cache: HIT`) y una petición fallida no cuestan. Sin créditos responde 402 `billing_error`, y al exceder la tasa responde 429 con `Retry-After`. Los encabezados `X-RateLimit-*` pueden faltar. Los datasets del DANE responden de inmediato y nunca pasan a trabajo asíncrono. El cupo mensual depende del plan y no está verificado. [Autenticación](https://docs.usecroma.com/es/authentication.md) · [Límites](https://docs.usecroma.com/es/rate-limits.md) · [Créditos](https://docs.usecroma.com/es/credits.md) |
+| Socrata | Sin token, las consultas comparten un cupo por IP; con token no se limitan salvo abuso. No publica cifras. Una petición limitada responde 429. [App tokens](https://dev.socrata.com/docs/app-tokens.html) |
+
+Los snapshots de este directorio usaron 5 consultas a datasets de Croma (2 de mercado laboral y 3 de IPM) y 4 consultas de conteo al RUES (1 agrupada y 3 por cámara), más 3 lecturas de metadatos de datos.gov.co. No se hizo ninguna consulta masiva.
+
+### Peticiones exactas de Pereira
+
+```http
+POST https://api.croma.run/co/dane/labour-market/v1
+Authorization: Bearer $TRANSPARENTES_CROMA_API_KEY
+Content-Type: application/json
+
+{"territory_code": "66001", "territory_level": "metropolitan_area", "indicator_code": "unemployment_rate", "period_type": "rolling_quarter"}
+```
+
+```http
+POST https://api.croma.run/co/dane/municipal-ipm/v1
+Authorization: Bearer $TRANSPARENTES_CROMA_API_KEY
+Content-Type: application/json
+
+{"territory_code": "66001"}
+```
+
+```http
+GET https://www.datos.gov.co/resource/c82u-588k.json?$select=count(*)&$where=codigo_camara='27' AND estado_matricula='ACTIVA' AND organizacion_juridica='PERSONA NATURAL'
+```
+
+Respuestas de ejemplo, recortadas a los campos usados. No contienen datos personales.
+
+```json
+{"as_of": "2026-12-07T12:41:37.312Z", "total": 1, "page": 1, "per_page": 100,
+ "results": [{"territory_code": "66001", "territory_name": "Pereira A.M.", "territory_level": "metropolitan_area",
+              "domain": "total", "indicator_code": "unemployment_rate", "indicator": "Tasa de Desocupación (TD)",
+              "unit": "percent", "period_type": "rolling_quarter", "period": "2026-10", "value": 9.627673375565163,
+              "release": "2026-10", "source_document_url": "https://www.dane.gov.co/files/operaciones/GEIH/anex-GEIH-oct2026.xlsx"}]}
+```
+
+```json
+{"as_of": "2026-12-04T12:16:18.240Z", "total": 1,
+ "results": [{"territory_code": "66001", "territory_name": "PEREIRA", "year": 2018, "ipm": 15.1,
+              "deprivations": [{"indicator_code": "informal_work", "total": 75.4, "urban": 74.7, "rural": 79.1}],
+              "source_document_url": "https://www.dane.gov.co/files/investigaciones/condiciones_vida/pobreza/2018/informacion-censal/anexo-censal-pobreza-municipal-2018.xlsx"}]}
+```
+
+```json
+[{"count": "29118"}]
+```
+
+### Contrato propuesto de cada respuesta
+
+| Proveedor | Campo | Tipo | Notas |
+| --- | --- | --- | --- |
+| Croma GEIH | `territory_code` | texto, 5 dígitos | Código DIVIPOLA del municipio núcleo del área. |
+| Croma GEIH | `territory_level` | texto | `metropolitan_area` para las tres ciudades. |
+| Croma GEIH | `indicator_code`, `unit` | texto | `unemployment_rate` en `percent`. |
+| Croma GEIH | `period_type`, `period` | texto, `YYYY-MM` | `rolling_quarter`: los tres meses que terminan en `period`. |
+| Croma GEIH | `value` | número | Porcentaje sin redondear; el snapshot guarda 4 decimales. |
+| Croma GEIH | `as_of`, `source_document_url` | fecha RFC 3339, URL | Corte de Croma y documento oficial del DANE. |
+| Croma IPM | `territory_code`, `year` | texto, entero | Municipio y año censal (2018). |
+| Croma IPM | `ipm`, `deprivations[].total` | número | Porcentaje de hogares; la privación `informal_work` también trae `urban` y `rural`. |
+| RUES | `count` | texto con un entero | Socrata devuelve el conteo como texto; el adaptador lo convierte a entero. |
 
 ## Cómo leer estas cifras
 
