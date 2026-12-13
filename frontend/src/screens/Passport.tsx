@@ -26,7 +26,7 @@ export function DemoDocumentInput() {
     <input
       name="document_number"
       placeholder="DEMO-…"
-      pattern="[Dd][Ee][Mm][Oo]\\-[A-Za-z0-9\\-]{1,59}"
+      pattern="[Dd][Ee][Mm][Oo]-[A-Za-z0-9\x2d]{1,59}"
       title="Usa un documento ficticio que empiece por DEMO-"
       required
     />
