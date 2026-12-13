@@ -2,6 +2,7 @@ import { Icon, Button, Stat, PublicHeader } from "../components/ui";
 import type { Page } from "../navigation";
 import { formatCop, formatCount, formatDay, totals } from "./observatory/model";
 import { usePublicData } from "./observatory/usePublicData";
+import ColombiaMap from "./home/ColombiaMap";
 
 export default function Home({ go }: { go: (page: Page) => void }) {
   const state = usePublicData();
@@ -87,39 +88,7 @@ export default function Home({ go }: { go: (page: Page) => void }) {
                     : "Ciudades del piloto"}
                 </small>
               </figcaption>
-              <svg
-                aria-label="Mapa de Colombia con Cali, Pereira y Manizales destacadas"
-                role="img"
-                viewBox="0 0 430 520"
-              >
-                <text className="map-sea" x="62" y="40">Mar Caribe</text>
-                <text className="map-sea" transform="translate(30 250) rotate(-80)">Océano Pacífico</text>
-                <path
-                  className="map-shape"
-                  d="M246 9 256 28 232 43 209 71 203 107 212 110 224 137 223 161 238 173 272 172 302 199 314 200 371 197 361 224 367 269 377 281 361 299 383 331 379 347 301 351 320 365 295 367 295 388 314 416 298 509 275 497 295 466 254 455 209 457 188 421 152 389 128 380 104 371 74 371 50 356 31 338 38 311 59 305 71 284 80 266 74 251 76 218 71 197 59 167 76 143 75 123 92 142 94 127 110 101 128 100 130 71 146 55 170 46 197 44 209 37 230 23Z"
-                />
-                <path className="map-river" d="M104 326 119 296 137 266 154 227 176 173 164 131 154 104 151 56" />
-                <path className="map-river" d="M98 311 104 280 118 239 125 203 137 158 154 125" />
-                <g className="map-location map-manizales">
-                  <circle cx="130" cy="231" r="6.5" />
-                  <circle cx="130" cy="231" r="2.8" />
-                  <path d="M137 226 166 206H236" />
-                  <text x="170" y="200">Manizales</text>
-                  <text className="map-value" x="170" y="221">30 entregas</text>
-                </g>
-                <g className="map-location map-pereira">
-                  <circle cx="125" cy="240" r="6.5" />
-                  <circle cx="125" cy="240" r="2.8" />
-                  <path d="M135 241H252" />
-                  <text x="170" y="258">Pereira · 42 entregas</text>
-                </g>
-                <g className="map-location map-cali">
-                  <circle cx="100" cy="280" r="6.5" />
-                  <circle cx="100" cy="280" r="2.8" />
-                  <path d="M109 284 140 298H240" />
-                  <text x="150" y="315">Cali · 54 entregas</text>
-                </g>
-              </svg>
+              <ColombiaMap />
               <p>Información agregada. Sin datos personales.</p>
             </figure>
           </div>
