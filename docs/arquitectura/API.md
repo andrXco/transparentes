@@ -1,28 +1,36 @@
-# Contrato HTTP inicial
+# Contrato HTTP del piloto
 
-[Arquitectura](README.md) · [Modelo de datos](../datos/MODELO.md)
+[OpenAPI 3.1 con ejemplos para importar](openapi.yaml) · [Arquitectura](README.md) · [Modelo de datos](../datos/MODELO.md)
 
-Estas rutas describen la propuesta para acordar con frontend en OpenAPI. Los esquemas de entrada y salida, los errores y la autenticación de registro inicial están por concretar.
+El contrato cubre salud, registro ficticio, importación por filas, apoyos, historial, duplicidad, consulta y confirmación privadas y las vistas públicas. El reporte ciudadano es opcional para la demo. El servidor publica sus operaciones implementadas en `/openapi.json`.
 
-| Método | Ruta | Acceso y semántica |
-| --- | --- | --- |
-| GET | `/health` | Estado técnico básico, sin credenciales ni configuración. |
-| POST | `/v1/merchants` | Registro de comerciante ficticio por el canal habilitado. |
-| POST | `/v1/imports` | Entidad autorizada. Recibe un lote identificado por origen y devuelve el resultado por registro. |
-| POST | `/v1/supports` | Entidad autorizada. Registra una solicitud o declaración según el origen. |
-| POST | `/v1/supports/{id}/events` | Entidad autorizada por caso y transición. Registra una acción en el historial. |
-| POST | `/v1/supports/{id}/duplicate-check` | Entidad autorizada. Devuelve el resultado mínimo de la comprobación y el motivo revisable, sin divulgar datos de otras entidades. |
-| GET | `/v1/me/supports/{case_id}` | Comerciante autorizado. Estado, historial visible y datos de su caso. |
-| POST | `/v1/me/supports/{case_id}/confirmation` | Comerciante autorizado. Registra confirmación como evento. |
-| POST | `/v1/reports` | Canal ciudadano. Valida el reporte y entrega un acuse; contenido de acceso restringido. |
-| GET | `/v1/public/summary` | Agregados por ciudad, tipo y periodo. Incluye procedencia y fecha de corte. |
-| GET | `/v1/public/territories` | Indicadores territoriales públicos con fuente, nivel, unidad y periodo. |
+## Permisos y errores
 
-## Reglas de frontera
+La aplicación resuelve la identidad y el rol a partir del token `Bearer`. Para la entidad, verifica la organización y su acceso al programa, al caso y a la transición. Para el comerciante, coteja su identidad con el titular del caso. El registro entrega la credencial del piloto una sola vez. Una identidad ya registrada se resuelve mediante un flujo autorizado de recuperación, pendiente para el piloto.
 
-- Revalidar rol, entidad y acceso al recurso en todas las operaciones privadas. El código de caso por sí solo identifica un caso.
-- Exigir una referencia externa estable por fila institucional. Los reintentos reproducen el efecto y se distinguen de una corrección autorizada.
-- En el piloto, procesar cada registro válido del lote en su propia transacción. Un fallo revierte el registro afectado y el resultado del lote permite identificar qué filas deben reintentarse.
-- Validar montos COP como enteros y fechas con zona horaria. Conservar la fecha de ocurrencia y la fecha de registro.
-- Aplicar límites de tamaño, frecuencia y filtros al publicar o recibir información. Responder sin devolver el identificador de entrada, el digest, claves ni datos de otros casos.
-- Entregar totales agregados que distingan simulaciones de fuentes oficiales y que apliquen la política de supresión. La definición de ventanas, umbrales y códigos de error se acuerda antes de implementar el contrato público.
+| HTTP | Cuándo |
+| --- | --- |
+| 401 | Falta la credencial, es inválida o pertenece a otro rol. |
+| 403 | La entidad autenticada carece de permiso para la acción. |
+| 404 | El recurso solicitado no existe o queda fuera del ámbito de la credencial. |
+| 409 | La identidad ya existe, la clave de origen entra en conflicto, la transición es inválida o falta resolver una posible duplicidad. |
+| 422 | El cuerpo, un parámetro o un filtro no cumple el esquema. |
+| 503 | Falta una dependencia requerida para atender la operación. |
+
+Los errores devuelven `error.code`. La API protege los identificadores de entrada, las huellas y las claves internas y omite esos datos de las vistas, los errores y los logs.
+
+## Persistencia y procedencia para importación y apoyos
+
+- Una identidad ficticia tiene país, tipo y número de demostración. Normaliza espacios y mayúsculas antes de calcular un HMAC versionado. Usa códigos de documento con prefijo `DEMO-`. La comparación cruza municipios y la misma identidad puede tener varios apoyos.
+- La combinación de organización, sistema e ID externo identifica el registro de origen. Conserva organización, municipio, sistema, ID externo y fecha de ingestión. Una repetición sin cambios devuelve `unchanged`. La misma clave con otro contenido devuelve `origin_conflict`. Las correcciones autorizadas agregan su propio evento con motivo y referencia.
+- La numeración de filas arranca en 1. Cada fila válida usa su propio `UnitOfWork` y puede confirmarse independientemente. Un rechazo devuelve `rejected`. Un fallo transitorio devuelve `retryable` para que se pueda repetir la fila.
+- Persiste el alta y su primer evento juntos. Cada evento posterior conserva secuencia por apoyo, tipo, actor, procedencia, municipio, fecha de ocurrencia y fecha de registro. Guarda fechas en UTC y acepta fechas con zona horaria. Los montos son enteros COP. Revisión de duplicidad, decisión y evento de entrega comparten la misma unidad de trabajo.
+- La confirmación del titular y el resultado de reactivación usan eventos separados. La corrección del monto se agrega al historial y referencia el evento de entrega vigente o su última corrección.
+
+## Proyección pública
+
+Construye agregados reconstruibles por ciudad, tipo y mes a partir de entregas vigentes y sus correcciones. Publica el corte, la procedencia y el indicador de simulación. La actualización mantiene la última proyección exitosa disponible y cambia el corte al publicar un conjunto completo. Los snapshots territoriales conservan nivel, código geográfico, proveedor, conjunto, indicador, periodo, unidad y fecha de consulta.
+
+Como propuesta para la revisión de #9, la demo ofrece celdas fijas de ciudad, tipo y mes y suprime las que tienen menos de cinco entregas. Los filtros seleccionan celdas publicadas y el endpoint omite totales marginales que permitirían reconstruir las suprimidas.
+
+La prueba de contrato valida el documento y comprueba los métodos, identificadores, códigos y esquemas de seguridad de las operaciones que FastAPI va publicando. Los módulos de importación, duplicidad y proyección usan este archivo como propuesta de integración para revisión en el issue #2.
