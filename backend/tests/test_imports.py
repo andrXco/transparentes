@@ -6,6 +6,7 @@ from pydantic import SecretStr
 from sqlalchemy.exc import OperationalError
 
 import app.imports
+from app.analytics import refresh_projection
 from app.cli import FIXTURES_DIR, SOURCES, import_row, main, read_csv, seed_catalog
 from app.config import InstitutionalCredential
 from app.database import create_database_engine
@@ -147,6 +148,74 @@ def test_api_requires_institution_and_a_bounded_batch(settings):
             invalid = client.post("/v1/imports", json=body, headers=headers)
             assert invalid.status_code == 422
             assert invalid.json() == {"error": {"code": "invalid_request"}}
+
+
+def test_reimport_rejects_changed_origin_content_without_writes(settings):
+    original = source("municipal.csv")[0]
+    original["occurred_at"] = "2026-11-03T09:30:00-05:00"
+    equivalent = {**original, "occurred_at": "2026-11-03T14:30:00Z"}
+    changed = [
+        {**original, "program_id": "otro-programa"},
+        {**original, "municipality": "66002"},
+        {**original, "support_type": "otra-ayuda"},
+        {**original, "occurred_at": "2026-11-03T14:30:01Z"},
+        {**original, "identity": {**original["identity"], "document_number": "DEMO-OTRO"}},
+    ]
+    headers = {"Authorization": f"Bearer {MUNICIPAL_TOKEN}"}
+    with TestClient(create_app(settings)) as client:
+        def submit(rows):
+            response = client.post("/v1/imports", headers=headers, json={"rows": rows})
+            assert response.status_code == 200, response.text
+            return response.json()["rows"]
+
+        created, = submit([original])
+        assert created["status"] == "created"
+        with connect(settings.sqlite_path) as connection:
+            before = list(connection.iterdump())
+        assert submit([*changed, equivalent]) == [
+            {"row": number, "status": "rejected", "error_code": "origin_conflict"}
+            for number in range(1, 6)
+        ] + [{"row": 6, "status": "unchanged", "support_id": created["support_id"]}]
+        with connect(settings.sqlite_path) as connection:
+            assert list(connection.iterdump()) == before
+
+
+def test_imported_support_correction_preserves_history_and_projects_one_delivery(settings):
+    original = source("municipal.csv")[0]
+    headers = {"Authorization": f"Bearer {MUNICIPAL_TOKEN}"}
+    with TestClient(create_app(settings)) as client:
+        created = client.post("/v1/imports", headers=headers, json={"rows": [original]})
+        support_id = created.json()["rows"][0]["support_id"]
+        route = f"/v1/supports/{support_id}/events"
+
+        def event(kind, **fields):
+            return client.post(route, headers=headers, json={
+                "type": kind, "occurred_at": original["occurred_at"], **fields,
+            })
+
+        assert event("review_started").status_code == 201
+        assert event("approved").status_code == 201
+        delivered = event("delivered", amount_cop=100)
+        assert delivered.status_code == 201, delivered.text
+        delivery_id = delivered.json()["id"]
+        corrected = event("corrected", amount_cop=125, reason="Corrección ficticia",
+                          corrects_event_id=delivery_id)
+        assert corrected.status_code == 201, corrected.text
+        assert corrected.json()["corrects_event_id"] == delivery_id
+        refresh_projection(client.app.state.engine)
+
+    with connect(settings.sqlite_path) as connection:
+        assert connection.execute(
+            "SELECT type, amount_cop, corrects_event_id FROM support_event ORDER BY sequence"
+        ).fetchall() == [
+            ("registered", None, None), ("review_started", None, None),
+            ("approved", None, None), ("delivered", 100, None),
+            ("corrected", 125, delivery_id),
+        ]
+        # Verify the summary projection before the public suppression threshold.
+        assert connection.execute(
+            "SELECT count, amount_cop, merchant_count FROM public_summary_cell"
+        ).fetchall() == [(1, 125, 1)]
 
 
 def test_failure_rolls_back_only_the_affected_row(settings, monkeypatch):
