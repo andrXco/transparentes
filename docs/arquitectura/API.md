@@ -40,3 +40,9 @@ La prueba de contrato valida el documento y comprueba los métodos, identificado
 El backend local resuelve las credenciales institucionales mediante `TRANSPARENTES_INSTITUTION_CREDENTIALS`. Es una matriz JSON de objetos con `actor_id`, `organization_id` y `token`. Genera cada token fuera de Git. La organización de la credencial debe tener un programa en la base operativa.
 
 El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. La composición de FastAPI recibe la política de revisión mediante `create_app(delivery_review=...)`. La política usa la conexión SQLite de la misma unidad de trabajo. Al autorizar, la transacción conserva la revisión y la entrega. Al pedir revisión, puede conservar la alerta y la API devuelve `duplicate_review_required`. Hasta conectar #7, la declaración de entrega devuelve `unavailable`.
+
+## Credencial del comerciante
+
+Configura `TRANSPARENTES_IDENTITY_KEY` con un secreto aleatorio de al menos 32 caracteres. `TRANSPARENTES_IDENTITY_KEY_VERSION` identifica la versión usada para las huellas. El registro y la futura importación comparten la normalización de `app.identity`. Mantén la clave y versión durante el piloto. Cambiarlas requiere migrar las identidades existentes.
+
+Registra una identidad ficticia con `POST /v1/merchants`. La entidad usa el `merchant_id` opaco al abrir el apoyo. El titular usa el código asignado al caso junto con el token de su registro en `Authorization: Bearer`. El servidor guarda una huella del token y las consultas de caso excluyen actores, procedencia interna e identificadores de identidad. La confirmación registra un evento separado y conserva el mismo resultado si se reintenta.
