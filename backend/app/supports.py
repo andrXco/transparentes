@@ -7,7 +7,9 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.config import InstitutionalCredential
+from app.application.event_hasher import HASH_VERSION
 from app.errors import ApiError
+from app.event_integrity import event_hash, save_head
 from app.support_models import EventInput, InstitutionEvent, Support, SupportInput
 
 TRANSITIONS = {
@@ -119,10 +121,17 @@ def insert_event(
     reason: str | None = None,
     recovery_result: str | None = None,
 ) -> dict:
-    sequence = connection.execute(
-        text("SELECT COALESCE(MAX(sequence), 0) + 1 FROM support_event WHERE support_id = :id"),
+    head = connection.execute(
+        text("SELECT sequence, event_hash FROM support_event_head WHERE support_id = :id"),
         support,
-    ).scalar_one()
+    ).one_or_none()
+    last = connection.execute(text("""
+        SELECT sequence, event_hash FROM support_event
+        WHERE support_id = :id ORDER BY sequence DESC LIMIT 1
+    """), support).one_or_none()
+    if head != last or (head is None and event_type != "registered"):
+        raise ApiError(503, "unavailable")
+    sequence, previous_hash = (1, None) if head is None else (head.sequence + 1, head.event_hash)
     event = {
         "id": str(uuid4()), "support_id": support["id"], "sequence": sequence,
         "type": event_type, "actor_id": actor_id, "channel": channel,
@@ -131,16 +140,21 @@ def insert_event(
         "amount_cop": amount_cop, "corrects_event_id": corrects_event_id,
         "reason": reason, "recovery_result": recovery_result,
     }
+    digest = event_hash(event, previous_hash)
+    event.update(hash_version=HASH_VERSION, previous_hash=previous_hash, event_hash=digest)
     connection.execute(
         text("""
             INSERT INTO support_event
                 (id, support_id, sequence, type, actor_id, channel, municipality, source_record_id,
-                 occurred_at, recorded_at, amount_cop, corrects_event_id, reason, recovery_result)
+                 occurred_at, recorded_at, amount_cop, corrects_event_id, reason, recovery_result,
+                 hash_version, previous_hash, event_hash)
             VALUES
                 (:id, :support_id, :sequence, :type, :actor_id, :channel, :municipality, :source_record_id,
-                 :occurred_at, :recorded_at, :amount_cop, :corrects_event_id, :reason, :recovery_result)
+                 :occurred_at, :recorded_at, :amount_cop, :corrects_event_id, :reason, :recovery_result,
+                 :hash_version, :previous_hash, :event_hash)
         """), event
     )
+    save_head(connection, support["id"], sequence, digest)
     return event
 
 
