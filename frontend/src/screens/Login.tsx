@@ -14,24 +14,23 @@ export default function Login({ go }: { go: (page: Page) => void }) {
           <PageHeading
             eyebrow="Equipo autorizado"
             title="Acceso institucional"
-            description="Ingresa al tablero para revisar y gestionar las solicitudes."
+            description="La validación de acceso estará disponible cuando se integre #65. Puedes proporcionar tu credencial para las operaciones institucionales disponibles."
           />
           <form
             onSubmit={(event) => {
               event.preventDefault();
               // The credential stays in this tab only; the API validates it once #65 lands.
-              saveCredential("institution", String(new FormData(event.currentTarget).get("credential") ?? ""));
+              const credential = String(new FormData(event.currentTarget).get("credential") ?? "").trim();
+              if (!credential) return;
+              saveCredential("institution", credential);
               go("registry");
             }}
           >
-            <Field label="Correo institucional">
-              <input type="email" defaultValue="equipo@alcaldia.gov.co" required />
-            </Field>
-            <Field label="Contraseña">
+            <Field label="Credencial institucional">
               <input type="password" name="credential" autoComplete="current-password" required />
             </Field>
             <Button type="submit" className="full-button">
-              Ingresar al tablero <Icon name="arrow" />
+              Continuar a operaciones <Icon name="arrow" />
             </Button>
           </form>
           <a className="inline-link login-help" href="mailto:soporte@traza.gov.co">
