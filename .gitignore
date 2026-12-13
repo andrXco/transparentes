@@ -1,0 +1,59 @@
+# Local configuration and credentials
+/.env
+/.env.*
+!/.env.example
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
+
+# Python environments and generated files
+/backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local databases and application data
+/backend/data/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# JavaScript dependencies and build outputs
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+
+# IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs and temporary files
+*.log
+logs/
+*.tmp
+*.temp
+__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
