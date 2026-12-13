@@ -70,3 +70,15 @@ usa el endpoint existente.
 Se pueden configurar `TRANSPARENTES_CLAIM_CODE_TTL_SECONDS`,
 `TRANSPARENTES_CLAIM_ATTEMPT_LIMIT` y `TRANSPARENTES_CLAIM_ATTEMPT_WINDOW_SECONDS`.
 El límite por defecto es de cinco fallos por ventana de 15 minutos.
+
+## Reporte ciudadano
+
+`POST /v1/reports` recibe `category` y `description`. Puede incluir el
+código DIVIPOLA `municipality` y el texto `case_reference` de hasta 64
+caracteres. La referencia orienta la revisión institucional. La respuesta
+`201` contiene solo el `receipt_id` del acuse.
+
+La recepción admite hasta 30 reportes por minuto para toda la instancia
+que comparte la base de datos. Al alcanzar el límite devuelve
+`429 rate_limited`. El límite usa la hora de recepción de los reportes
+y el backend no guarda la IP ni campos de identificación del remitente.

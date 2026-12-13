@@ -294,9 +294,15 @@ paths:
             schema:
               type: object
               required: [category, description]
+              additionalProperties: false
               properties:
                 category: {type: string, minLength: 1, maxLength: 40}
                 description: {type: string, minLength: 1, maxLength: 1000}
+                municipality:
+                  anyOf:
+                    - {$ref: '#/components/schemas/Municipality'}
+                    - {type: 'null'}
+                case_reference: {type: [string, 'null'], minLength: 1, maxLength: 64}
             example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.'}
       responses:
         '201':
@@ -305,6 +311,11 @@ paths:
             application/json:
               schema: {type: object, required: [receipt_id], properties: {receipt_id: {$ref: '#/components/schemas/UUID'}}}
         '422': {$ref: '#/components/responses/Invalid'}
+        '429':
+          description: Límite global de reportes alcanzado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
   /v1/public/summary:
     get:
       operationId: getPublicSummary
