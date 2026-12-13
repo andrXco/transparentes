@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { clearSession, saveCredential } from "./api/session";
 
 type Page =
   | "home"
@@ -201,7 +202,13 @@ function PublicHeader({
             <>
               <button onClick={() => go("registry")}>Espacio institucional</button>
               <button onClick={() => go("registry")}>Solicitudes</button>
-              <button className="nav-accent" onClick={() => go("home")}>
+              <button
+                className="nav-accent"
+                onClick={() => {
+                  clearSession();
+                  go("home");
+                }}
+              >
                 Cerrar sesión
               </button>
             </>
@@ -905,6 +912,8 @@ function Login({ go }: { go: (page: Page) => void }) {
           <form
             onSubmit={(event) => {
               event.preventDefault();
+              // The credential stays in this tab only; the API validates it once #65 lands.
+              saveCredential("institution", String(new FormData(event.currentTarget).get("credential") ?? ""));
               go("registry");
             }}
           >
@@ -912,7 +921,7 @@ function Login({ go }: { go: (page: Page) => void }) {
               <input type="email" defaultValue="equipo@alcaldia.gov.co" required />
             </Field>
             <Field label="Contraseña">
-              <input type="password" defaultValue="traza-demo" required />
+              <input type="password" name="credential" autoComplete="current-password" required />
             </Field>
             <Button type="submit" className="full-button">
               Ingresar al tablero <Icon name="arrow" />

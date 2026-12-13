@@ -9,3 +9,11 @@ pnpm build   # tsc + vite build -> dist/, que FastAPI sirve en el mismo origen (
 ```
 
 Matriz de integración por pantalla: [`docs/frontend/INTEGRACION.md`](../docs/frontend/INTEGRACION.md).
+
+## Integración con la API (#70)
+
+- `pnpm gen:api` regenera `src/api/schema.d.ts` desde `docs/arquitectura/openapi.yaml`. Haz commit del resultado: la CI comprueba que esté al día.
+- `src/api/client.ts` exporta `api.get` y `api.post`, tipados por ruta, y `ApiError`, con el `status` y el `code` del contrato. Con `auth: "institution"` o `auth: "merchant"`, el cliente agrega la credencial guardada en `sessionStorage`.
+- `src/api/session.ts` guarda y borra las credenciales. "Cerrar sesión" llama a `clearSession()`.
+- Las fuentes Figtree y Fredoka (OFL) se empaquetan con `@fontsource`, sin solicitudes a terceros, para cumplir la CSP `'self'`.
+- pnpm está fijado en `packageManager`. Actívalo con `corepack enable`.
