@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 490" role="img" aria-labelledby="title description" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Arquitectura del backend</title>
+<desc id="description">Actores usan adaptadores de entrada. Los casos de uso coordinan el dominio y acceden a infraestructura a través de puertos. El punto de composición conecta implementaciones al iniciar.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#526c84"/></marker></defs>
+<rect width="1220" height="490" rx="18" fill="#fff"/>
+<path d="M18 0H1202Q1220 0 1220 18V105H0V18Q0 0 18 0Z" fill="#173049"/>
+<text x="28" y="44" text-anchor="start" fill="#fff" font-size="32" font-weight="700">Arquitectura del backend</text>
+<text x="28" y="76" text-anchor="start" fill="#d7e7f2" font-size="17" font-weight="400">Monolito modular · puertos y adaptadores · diseño propuesto</text>
+<rect x="461" y="130" width="303" height="301" rx="16" fill="#f2f6fa" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="477" y="158" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">NÚCLEO DEL MONOLITO</text>
+<text x="27" y="153" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">ACTORES</text>
+<text x="239" y="153" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">ENTRADA</text>
+<text x="800" y="153" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">SALIDA</text>
+<text x="1007" y="153" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">INFRAESTRUCTURA</text>
+<path d="M207 227H229" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M429 227H477" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M613 294V317" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M748 227H790" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M971 227H996" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="26" y="173" width="181" height="139" rx="12" fill="#fff" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="42" y="204" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Usuarios y fuentes</text>
+<text x="42" y="231" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Comerciantes</text>
+<text x="42" y="255" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Entidades autorizadas</text>
+<text x="42" y="279" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Ciudadanía</text>
+<rect x="229" y="173" width="200" height="139" rx="12" fill="#e9f2fd" stroke="#719ccb" stroke-width="1.4"/>
+<text x="245" y="204" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Adaptadores</text>
+<text x="245" y="231" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">API FastAPI</text>
+<text x="245" y="255" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Formularios y CSV</text>
+<text x="245" y="279" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Comandos de carga</text>
+<rect x="477" y="173" width="271" height="121" rx="12" fill="#e9f2fd" stroke="#719ccb" stroke-width="1.4"/>
+<text x="493" y="204" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Aplicación y puertos</text>
+<text x="493" y="231" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Casos de uso y transacciones</text>
+<text x="493" y="255" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Contratos de persistencia,</text>
+<text x="493" y="279" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">datos abiertos y analítica</text>
+<rect x="477" y="317" width="271" height="95" rx="12" fill="#e9f6f2" stroke="#55a396" stroke-width="1.4"/>
+<text x="493" y="348" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Dominio</text>
+<text x="493" y="375" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Identidad, apoyos y eventos</text>
+<text x="493" y="399" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Reglas y transiciones</text>
+<rect x="790" y="173" width="181" height="139" rx="12" fill="#e9f2fd" stroke="#719ccb" stroke-width="1.4"/>
+<text x="806" y="204" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Adaptadores</text>
+<text x="806" y="231" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Repositorios</text>
+<text x="806" y="255" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Clientes HTTP</text>
+<text x="806" y="279" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Analítica y hashes</text>
+<rect x="996" y="173" width="197" height="164" rx="12" fill="#fff" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="1012" y="204" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Servicios y datos</text>
+<text x="1012" y="231" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">SQLite</text>
+<text x="1012" y="255" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Croma / Socrata</text>
+<text x="1012" y="279" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">DuckDB / MotherDuck</text>
+<text x="1012" y="303" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">HMAC y SHA-256</text>
+<text x="28" y="460" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Composición  ·  bootstrap ensambla los adaptadores e inyecta los puertos. Las flechas muestran el flujo de ejecución.</text>
+</svg>

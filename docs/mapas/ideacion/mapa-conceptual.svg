@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -26 1702 1175" role="img" aria-labelledby="title description" font-family="Segoe UI, Arial, sans-serif">
+  <title id="title">Mapa conceptual de Transparencia</title>
+  <desc id="description">Versión vectorial del tablero de ideación. El original editable se conserva junto a este archivo.</desc>
+  <rect x="-26" y="-26" width="1702" height="1175" fill="#ffffff" />
+  <text x="850.0" fill="#343a40" font-size="32" text-anchor="middle" opacity="1.0">
+    <tspan x="850.0" y="32.0">GOVTECH · TRANSPARENCIA | MAPA DE IDEACIÓN</tspan>
+  </text>
+  <polyline points="850,480 850,325" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <polyline points="600,560 450,560" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <polyline points="1100,560 1250,560" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <polyline points="850,650 850,810" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <polyline points="1050,210 1250,210" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <polyline points="1450,650 1450,710" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <polyline points="225,650 225,710" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <polyline points="850,910 850,960" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="1.0" stroke="#868e96" stroke-width="2" />
+  <rect x="600" y="480" width="500" height="170" rx="12" fill="#fff3bf" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="850.0" fill="#343a40" font-size="20" text-anchor="middle" opacity="1.0">
+    <tspan x="850.0" y="510.0">PREGUNTA PROBLEMA</tspan>
+    <tspan x="850.0" y="535.0">¿Cómo pueden las tecnologías digitales</tspan>
+    <tspan x="850.0" y="560.0">hacer más transparente y verificable</tspan>
+    <tspan x="850.0" y="585.0">la entrega de apoyos para reactivar</tspan>
+    <tspan x="850.0" y="610.0">la economía informal en las zonas</tspan>
+    <tspan x="850.0" y="635.0">afectadas por el terremoto?</tspan>
+  </text>
+  <rect x="650" y="110" width="400" height="215" rx="12" fill="#d3f9d8" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="850.0" fill="#343a40" font-size="19" text-anchor="middle" opacity="1.0">
+    <tspan x="850.0" y="165.25">SOLUCIÓN</tspan>
+    <tspan x="850.0" y="189.0">Tablero público de seguimiento</tspan>
+    <tspan x="850.0" y="212.75">Registro único con trazabilidad</tspan>
+    <tspan x="850.0" y="236.5">¿Cómo cruzar datos de las 3 ciudades?</tspan>
+    <tspan x="850.0" y="260.25">Canal ciudadano: ¿WhatsApp o web?</tspan>
+    <tspan x="850.0" y="284.0">Consultar estado / reportar irregularidades</tspan>
+  </text>
+  <rect x="1250" y="100" width="400" height="220" rx="12" fill="#e5dbff" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="1450.0" fill="#343a40" font-size="21" text-anchor="middle" opacity="1.0">
+    <tspan x="1450.0" y="152.25">RESTRICCIONES / VIABILIDAD</tspan>
+    <tspan x="1450.0" y="178.5">Anonimización de datos</tspan>
+    <tspan x="1450.0" y="204.75">Dispositivos de gama baja</tspan>
+    <tspan x="1450.0" y="231.0">Conectividad limitada</tspan>
+    <tspan x="1450.0" y="257.25">Fácil de usar</tspan>
+    <tspan x="1450.0" y="283.5">Acceso a tecnología</tspan>
+  </text>
+  <rect x="0" y="470" width="450" height="180" rx="12" fill="#d0ebff" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="225.0" fill="#343a40" font-size="22" text-anchor="middle" opacity="1.0">
+    <tspan x="225.0" y="513.25">ENFOQUE POBLACIONAL</tspan>
+    <tspan x="225.0" y="540.75">Mujeres · Jóvenes</tspan>
+    <tspan x="225.0" y="568.25">Comunidades étnicas</tspan>
+    <tspan x="225.0" y="595.75">Personas con discapacidad</tspan>
+    <tspan x="225.0" y="623.25">Población rural</tspan>
+  </text>
+  <rect x="0" y="710" width="450" height="105" rx="12" fill="#e7f5ff" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="225.0" fill="#343a40" font-size="22" text-anchor="middle" opacity="1.0">
+    <tspan x="225.0" y="757.0">Poblaciones vulnerables</tspan>
+    <tspan x="225.0" y="784.5">con menor acceso a la tecnología</tspan>
+  </text>
+  <rect x="1250" y="450" width="400" height="200" rx="12" fill="#ffe8cc" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="1450.0" fill="#343a40" font-size="22" text-anchor="middle" opacity="1.0">
+    <tspan x="1450.0" y="503.25">CONTEXTO</tspan>
+    <tspan x="1450.0" y="530.75">No sabemos quién recibe</tspan>
+    <tspan x="1450.0" y="558.25">los apoyos de reactivación.</tspan>
+    <tspan x="1450.0" y="585.75">¿Cuándo? ¿Cuánto?</tspan>
+    <tspan x="1450.0" y="613.25">¿Con qué resultado?</tspan>
+  </text>
+  <rect x="1250" y="710" width="400" height="200" rx="12" fill="#ffe3e3" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="1450.0" fill="#343a40" font-size="20" text-anchor="middle" opacity="1.0">
+    <tspan x="1450.0" y="755.0">¿QUÉ NO FUNCIONA?</tspan>
+    <tspan x="1450.0" y="780.0">Registros fragmentados</tspan>
+    <tspan x="1450.0" y="805.0">Poca trazabilidad</tspan>
+    <tspan x="1450.0" y="830.0">Ayudas mal repartidas</tspan>
+    <tspan x="1450.0" y="855.0">Barrera digital</tspan>
+    <tspan x="1450.0" y="880.0">Solo pensado para negocios formales</tspan>
+  </text>
+  <rect x="600" y="810" width="500" height="100" rx="12" fill="#e3fafc" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="850.0" fill="#343a40" font-size="22" text-anchor="middle" opacity="1.0">
+    <tspan x="850.0" y="854.5">INFORMACIÓN DE LOS APOYOS</tspan>
+    <tspan x="850.0" y="882.0">¿Monto? ¿Fecha? ¿Qué pasó?</tspan>
+  </text>
+  <rect x="600" y="960" width="500" height="85" rx="12" fill="#f1f3f5" opacity="1.0" stroke="#343a40" stroke-width="2" />
+  <text x="850.0" fill="#343a40" font-size="20" text-anchor="middle" opacity="1.0">
+    <tspan x="850.0" y="997.5">Preguntas abiertas para el equipo</tspan>
+    <tspan x="850.0" y="1022.5">¿Cómo verificar la entrega y el resultado?</tspan>
+  </text>
+  <text x="850.0" fill="#343a40" font-size="18" text-anchor="middle" opacity="1.0">
+    <tspan x="850.0" y="1118.0">Transcripción organizada de las notas del equipo · Preguntas abiertas, no decisiones definitivas</tspan>
+  </text>
+</svg>

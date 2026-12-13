@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1230 600" role="img" aria-labelledby="title description" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Flujos de datos y transparencia</title>
+<desc id="description">SQLite almacena registros operativos y da acceso privado al caso. Croma y Socrata aportan contexto estadístico por territorio. DuckDB y MotherDuck sirven proyecciones agregadas públicas.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#526c84"/></marker></defs>
+<rect width="1230" height="600" rx="18" fill="#fff"/>
+<path d="M18 0H1212Q1230 0 1230 18V105H0V18Q0 0 18 0Z" fill="#173049"/>
+<text x="28" y="44" text-anchor="start" fill="#fff" font-size="32" font-weight="700">Flujos de datos y transparencia</text>
+<text x="28" y="76" text-anchor="start" fill="#d7e7f2" font-size="17" font-weight="400">Registro operativo sintético y contexto estadístico con procedencia visible</text>
+<rect x="20" y="126" width="1190" height="127" rx="16" fill="#f2f6fa" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="36" y="154" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">FLUJO OPERATIVO  ·  DATOS FICTICIOS</text>
+<rect x="20" y="266" width="1190" height="127" rx="16" fill="#f2f6fa" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="36" y="294" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">CONTEXTO TERRITORIAL  ·  DATOS ABIERTOS</text>
+<rect x="20" y="426" width="1190" height="133" rx="16" fill="#f2f6fa" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="36" y="454" text-anchor="start" fill="#425a70" font-size="15" font-weight="700">ANALÍTICA Y TRANSPARENCIA  ·  AGREGADOS CON FECHA DE CORTE</text>
+<path d="M296 200H329" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M620 200H669" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M903 200H951" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M296 340H329" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M620 340H669" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M905 234H924V402H572V466" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M785 375V415H632V466" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M350 504H390" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M767 504H811" fill="none" stroke="#526c84" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="36" y="164" width="260" height="74" rx="12" fill="#e9f2fd" stroke="#719ccb" stroke-width="1.4"/>
+<text x="52" y="195" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Entidades y formularios</text>
+<text x="52" y="222" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">CSV, API y captura autorizada</text>
+<rect x="329" y="164" width="291" height="74" rx="12" fill="#e9f2fd" stroke="#719ccb" stroke-width="1.4"/>
+<text x="345" y="195" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Normalización e identidad</text>
+<text x="345" y="222" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">HMAC, reglas y procedencia</text>
+<rect x="669" y="164" width="234" height="74" rx="12" fill="#e9f2fd" stroke="#719ccb" stroke-width="1.4"/>
+<text x="685" y="195" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">SQLite</text>
+<text x="685" y="222" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Apoyos, alertas y eventos</text>
+<rect x="951" y="164" width="243" height="74" rx="12" fill="#fff" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="967" y="195" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Consulta privada</text>
+<text x="967" y="222" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Estado y confirmación</text>
+<rect x="36" y="304" width="260" height="74" rx="12" fill="#e9f6f2" stroke="#55a396" stroke-width="1.4"/>
+<text x="52" y="335" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Croma y Socrata</text>
+<text x="52" y="362" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">DANE y datos.gov.co</text>
+<rect x="329" y="304" width="291" height="74" rx="12" fill="#e9f6f2" stroke="#55a396" stroke-width="1.4"/>
+<text x="345" y="335" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Adaptadores HTTP</text>
+<text x="345" y="362" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Validación y metadatos</text>
+<rect x="669" y="304" width="234" height="74" rx="12" fill="#e9f6f2" stroke="#55a396" stroke-width="1.4"/>
+<text x="685" y="335" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Snapshots oficiales</text>
+<text x="685" y="362" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Fuente, nivel y periodo</text>
+<rect x="36" y="466" width="314" height="74" rx="12" fill="#fff" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="52" y="497" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Cruce territorial</text>
+<text x="52" y="524" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">DIVIPOLA y periodos compatibles</text>
+<rect x="390" y="466" width="377" height="74" rx="12" fill="#fff5dc" stroke="#b89145" stroke-width="1.4"/>
+<text x="406" y="497" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Proyección DuckDB / MotherDuck</text>
+<text x="406" y="524" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Por ciudad, periodo y tipo de apoyo</text>
+<rect x="811" y="466" width="383" height="74" rx="12" fill="#fff" stroke="#c6d6e5" stroke-width="1.4"/>
+<text x="827" y="497" text-anchor="start" fill="#14283d" font-size="19" font-weight="700">Tablero público</text>
+<text x="827" y="524" text-anchor="start" fill="#425a70" font-size="16" font-weight="400">Totales con supresión de grupos pequeños</text>
+</svg>
