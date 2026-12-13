@@ -2,7 +2,7 @@
 // cells on the client: the API filters "only select visible cells" (API.md), so both give
 // the same result, and the filter options stay built from what the API publishes.
 import { useEffect, useState } from "react";
-import { api, ApiError } from "../api/client";
+import { api, ApiError } from "../../api/client";
 import { municipalityNames, sortIndicators, type PublicSummary, type TerritoryIndicator } from "./model";
 
 export type PublicData = {

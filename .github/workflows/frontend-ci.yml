@@ -41,5 +41,8 @@ jobs:
             exit 1
           }
 
+      - name: Run the frontend unit tests
+        run: pnpm test
+
       - name: Type-check and build the bundle
         run: pnpm build

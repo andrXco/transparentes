@@ -1,7 +1,7 @@
 // Pure helpers for the public observatory (screens 01 and 05). They only read the
 // published projection: cells suppressed by D6 never reach the client, and nothing
 // here tries to infer them. Type-only imports keep this file runnable by `node --test`.
-import type { Schemas } from "../api/client";
+import type { Schemas } from "../../api/client";
 
 export type SummaryCell = Schemas["SummaryCell"];
 export type TerritoryIndicator = Schemas["TerritoryIndicator"];

@@ -26,10 +26,14 @@ export type PathsWith<M extends Method> = {
 type Parameters<O> = O extends { parameters: infer Found } ? Found : never;
 type PathParameters<O> = Parameters<O> extends { path: infer Found } ? Found : never;
 type QueryParameters<O> = Parameters<O> extends { query?: infer Found } ? Found : never;
-type JsonBody<O> = O extends { requestBody: { content: { "application/json": infer Found } } }
-  ? Found
-  : O extends { requestBody?: { content: { "application/json": infer Found } } }
-    ? Found | undefined
+// Operations without a body declare `requestBody?: never`, which must not make `body` required.
+type RequestBody<O> = O extends { requestBody?: infer Found } ? NonNullable<Found> : never;
+type JsonBody<O> = [RequestBody<O>] extends [never]
+  ? never
+  : RequestBody<O> extends { content: { "application/json": infer Found } }
+    ? O extends { requestBody: unknown }
+      ? Found
+      : Found | undefined
     : never;
 type SuccessStatus = 200 | 201 | 202 | 204;
 export type Success<O> = O extends { responses: infer Responses }
