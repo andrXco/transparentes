@@ -1,4 +1,5 @@
 from collections.abc import Iterable, Mapping
+from datetime import datetime
 from typing import Annotated, Any, Literal, Protocol
 from uuid import UUID, uuid4
 
@@ -48,14 +49,19 @@ class ImportResults(BaseModel):
     rows: list[ImportResult]
 
 
-def existing_support(connection: Connection, source: Mapping) -> str | None:
+def existing_support(connection: Connection, source: Mapping) -> Mapping | None:
     return connection.execute(
         text("""
-            SELECT support_id FROM source_record
-            WHERE organization_id = :organization_id AND system = :system
-              AND external_id = :external_id
+            SELECT s.id, s.merchant_id, s.program_id, s.municipality, s.support_type,
+                   e.occurred_at
+            FROM source_record AS sr
+            LEFT JOIN support AS s ON s.id = sr.support_id
+            LEFT JOIN support_event AS e ON e.support_id = s.id AND e.sequence = 1
+                AND e.type = 'registered' AND e.source_record_id = sr.id
+            WHERE sr.organization_id = :organization_id AND sr.system = :system
+              AND sr.external_id = :external_id
         """), source
-    ).scalar_one_or_none()
+    ).mappings().one_or_none()
 
 
 def resolve_merchant(connection: Connection, identity: SyntheticIdentity, settings: Settings) -> str:
@@ -77,9 +83,21 @@ def import_row(
     if source["organization_id"] != actor.organization_id:
         raise ApiError(403, "forbidden")
 
-    support_id = existing_support(connection, source)
-    if support_id is not None:
-        return "unchanged", support_id
+    existing = existing_support(connection, source)
+    if existing is not None:
+        key_version, fingerprint = identity_key(row.identity, settings)
+        merchant_id = merchant_id_by_identity(connection, key_version, fingerprint)
+        if (
+            merchant_id is None
+            or existing["merchant_id"] != merchant_id
+            or existing["program_id"] != row.program_id
+            or existing["municipality"] != row.municipality
+            or existing["support_type"] != row.support_type
+            or existing["occurred_at"] is None
+            or datetime.fromisoformat(existing["occurred_at"]) != row.occurred_at
+        ):
+            raise ApiError(409, "origin_conflict")
+        return "unchanged", existing["id"]
 
     merchant_id = resolve_merchant(connection, row.identity, settings)
     support = create_support(
