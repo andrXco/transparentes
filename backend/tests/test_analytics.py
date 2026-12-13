@@ -12,6 +12,9 @@ from app.analytics_cli import main as analytics_cli_main
 from app.cli import main
 from app.adapters.outbound.providers import build_providers
 from app.application.territory import territory_context
+from app.analytics_models import TerritoryIndicator
+from app.analytics_routes import public_indicator
+from pydantic import ValidationError
 from tests.test_imports import settings
 from app.main import create_app
 from conftest import MERCHANT_ID
@@ -242,9 +245,30 @@ def test_official_snapshots_keep_scope_and_public_payload_is_private(pilot):
     }
     assert all(r.provider and not r.simulated for r in records)
     with TestClient(create_app(pilot)) as client:
-        # D11: no current observation fits both public geography and month.
-        assert client.get("/v1/public/territories").json() == {"indicators": []}
-        assert client.get("/v1/public/territories?period=2018").status_code == 422
+        # D11: each official indicator keeps the geography and period its source publishes.
+        indicators = client.get("/v1/public/territories?municipality=66001").json()["indicators"]
+        assert {
+            (item["indicator"], item["geography_name"], item["geography_level"], item["period_type"], item["period"])
+            for item in indicators
+        } == {
+            ("Tasa de Desocupación (TD)", "Pereira A.M.", "metropolitan_area", "rolling_quarter", "2026-10"),
+            ("Índice de Pobreza Multidimensional (total)", "Pereira", "municipality", "census_year", "2018"),
+            ("Privación por trabajo informal (IPM)", "Pereira", "municipality", "census_year", "2018"),
+            ("Matrículas mercantiles activas de personas naturales",
+             "Cámara de Comercio de Pereira (jurisdicción)", "chamber_jurisdiction", "month", "2026-12"),
+        }
+        assert all(
+            item["simulated"] is False and item["dataset_url"].startswith("https://") and item["source_as_of"]
+            for item in indicators
+        )
+        census = client.get("/v1/public/territories?period=2018").json()["indicators"]
+        assert {item["period_type"] for item in census} == {"census_year"} and len(census) == 2
+        monthly, = client.get("/v1/public/territories?period_type=month").json()["indicators"]
+        assert monthly["geography_level"] == "chamber_jurisdiction" and monthly["value"] == 29118
+        assert client.get("/v1/public/territories?period=2026-Q4").json() == {"indicators": []}
+        assert client.get("/v1/public/territories?municipality=76001").json() == {"indicators": []}
+        for invalid in ("period=2026-13", "period=18", "period_type=weekly"):
+            assert client.get(f"/v1/public/territories?{invalid}").status_code == 422
 
 
 def test_public_territories_exposes_only_compatible_fields(pilot, monkeypatch):
@@ -259,7 +283,23 @@ def test_public_territories_exposes_only_compatible_fields(pilot, monkeypatch):
         item, = client.get(route + "2026-12").json()["indicators"]
         assert item["simulated"] is False and item["provider"] == "fixture"
         assert set(item) == {
-            "geography_code", "geography_level", "provider", "dataset", "indicator",
-            "period", "unit", "value", "fetched_at", "simulated",
+            "geography_code", "geography_name", "geography_level", "provider", "dataset", "dataset_url",
+            "indicator", "period", "period_type", "unit", "value", "source_as_of", "fetched_at", "simulated",
         }
         assert client.get(route + "2026-11").json()["indicators"] == []
+
+
+@pytest.mark.parametrize(("period_type", "period", "valid"), [
+    ("year", "2025", True), ("census_year", "2018", True), ("quarter", "2026-Q3", True),
+    ("rolling_quarter", "2026-10", True), ("month", "2026-12", True),
+    ("census_year", "2018-01", False), ("quarter", "2026-10", False),
+    ("rolling_quarter", "2026-Q4", False), ("month", "2026", False),
+])
+def test_territory_period_must_match_its_type(pilot, period_type, period, valid):
+    record = public_indicator(territory_context("66001", *build_providers(pilot))[0])
+    fields = record.model_dump() | {"period_type": period_type, "period": period}
+    if valid:
+        assert TerritoryIndicator.model_validate(fields).period == period
+    else:
+        with pytest.raises(ValidationError, match="does not match period_type"):
+            TerritoryIndicator.model_validate(fields)
