@@ -117,10 +117,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Listar los apoyos de la organización autenticada */
+        get: operations["listSupports"];
         put?: never;
         /** Abrir un apoyo y registrar su procedencia */
         post: operations["createSupport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/supports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+            };
+            cookie?: never;
+        };
+        /** Leer el historial y las alertas de un apoyo propio */
+        get: operations["getSupport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -321,6 +341,26 @@ export interface components {
             support_type: string;
             /** @enum {unknown} */
             status: "registered" | "under_review" | "approved" | "delivered" | "rejected";
+        };
+        SupportSummary: components["schemas"]["Support"] & {
+            registered_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+            open_alerts: number;
+        };
+        SupportDetail: components["schemas"]["SupportSummary"] & {
+            events: (components["schemas"]["VisibleEvent"] & {
+                id: components["schemas"]["UUID"];
+                reason?: string;
+                corrects_event_id?: components["schemas"]["UUID"];
+            })[];
+            alerts: {
+                alert_id: components["schemas"]["UUID"];
+                kind: string;
+                /** @enum {unknown} */
+                status: "pending" | "resolved";
+                candidate_municipality: components["schemas"]["Municipality"];
+                candidate_program_id: components["schemas"]["Identifier"];
+            }[];
         };
         EventInput: {
             /** @enum {unknown} */
@@ -750,6 +790,37 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
+    listSupports: {
+        parameters: {
+            query?: {
+                municipality?: components["schemas"]["Municipality"];
+                status?: "registered" | "under_review" | "approved" | "delivered" | "rejected";
+                has_open_alert?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de apoyos propios */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SupportSummary"][];
+                        next_offset: number | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            422: components["responses"]["Invalid"];
+        };
+    };
     createSupport: {
         parameters: {
             query?: never;
@@ -792,6 +863,31 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
+        };
+    };
+    getSupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SupportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Apoyo, eventos visibles y alertas direccionales */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["Invalid"];
         };
     };
