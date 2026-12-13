@@ -48,3 +48,22 @@ uv run --locked --offline uvicorn app.main:app --host 127.0.0.1 --port 8000
 En modo nativo, SQLite usa `backend/data/transparentes.sqlite3` por defecto. Define `TRANSPARENTES_DATABASE_PATH` en el entorno o en `backend/.env` para usar otra ruta. Las rutas relativas se resuelven desde `backend/`.
 
 Desde `backend/`, ejecuta `uv run --locked --offline pytest` para verificar la migración y la API. Una vez instaladas las dependencias, las verificaciones locales funcionan sin conexión.
+
+## Reproducir la CI del backend
+
+Desde la raíz, usa PowerShell 7.4 o posterior con `uv` 0.10.11. La CI usa Python 3.14.3, igual que el contenedor del backend. `uv` puede descargar esa versión si hace falta.
+
+```powershell
+Set-Location backend
+$env:UV_PYTHON = '3.14.3'
+uv lock --check
+uv sync --locked
+uv run --locked pytest
+$previousDatabasePath = $env:TRANSPARENTES_DATABASE_PATH
+$env:TRANSPARENTES_DATABASE_PATH = Join-Path ([System.IO.Directory]::CreateTempSubdirectory().FullName) 'transparentes.sqlite3'
+uv run --locked python -c "import subprocess, sys; heads = subprocess.check_output([sys.executable, '-m', 'alembic', 'heads'], text=True); print(heads, end=''); sys.exit(0 if len(heads.splitlines()) == 1 else 'Expected exactly one Alembic head')"
+uv run --locked alembic upgrade head
+$env:TRANSPARENTES_DATABASE_PATH = $previousDatabasePath
+```
+
+Las pruebas incluyen la validación del contrato OpenAPI. Alembic comprueba que haya exactamente una cabeza y aplica todas las migraciones a un archivo SQLite nuevo en un directorio temporal.
