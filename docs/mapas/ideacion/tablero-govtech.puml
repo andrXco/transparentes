@@ -1,0 +1,33 @@
+@startmindmap
+title Mapa de trabajo · Transparentes
+skinparam shadowing false
+
+* Transparentes
+** Problema y alcance
+*** Seguir apoyos a comerciantes informales
+*** Registrar, cruzar, consultar y reportar
+** Ideas y recorrido
+*** Registro accesible y carga desde entidades
+*** Entrega declarada, con consulta privada y tablero público
+*** Historial verificable y revisión de coincidencias
+** Base de datos inicial
+*** Firebase para los registros de Pereira
+*** Modelo y servicio específico por definir
+
+left side
+
+** Backlog y responsables por asignar
+*** Flujo de producto y requisitos
+*** Contratos, datos, frontend y backend
+*** Verificación, demo y pitch
+** Fases de implementación
+*** 1 · Base de datos de Pereira en Firebase
+*** 2 · Flujo de apoyos en Pereira
+*** 3 · Cruce con Cali y Manizales
+*** 4 · Tablero público y demo
+*** 5 · Integración de WhatsApp
+** Decisiones pendientes
+*** Autenticación, reglas de coincidencia y retención
+*** Dataset Socrata, serie DANE y umbral de agregación
+*** Alcance del canal de WhatsApp
+@endmindmap

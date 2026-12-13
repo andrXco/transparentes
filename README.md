@@ -1,24 +1,24 @@
 # Transparentes
 
-Transparentes es una propuesta de trazabilidad para los apoyos de reactivación de comerciantes informales afectados por el sismo en Pereira, Cali y Manizales. Permite que cada comerciante consulte su caso y que la ciudadanía vea qué apoyos se entregaron, cuándo, dónde y por qué monto mediante un tablero agregado.
+Transparentes explora cómo hacer trazables los apoyos de reactivación para comerciantes informales afectados por el sismo en Pereira, Cali y Manizales. Busca que cada comerciante pueda consultar su caso y que la ciudadanía vea qué apoyos se entregaron, cuándo, dónde y por qué monto.
 
 El proyecto responde a **«Apoyos que se pueden seguir»**, del track Transparencia del GovTech Hackathon 2026. «Cuentas Claras» es el nombre de producto propuesto. [Enunciado oficial del reto](https://hack.usecroma.com/retos/apoyos-que-se-pueden-seguir/md)
 
 ## Punto de partida
 
-Este repositorio comienza con la documentación del producto y el diseño técnico. El primer incremento previsto es un backend local para Pereira con dos fuentes institucionales simuladas. La demo del reto incorpora Cali y Manizales con el mismo contrato de ingestión, datos operativos ficticios y contexto estadístico de fuentes abiertas.
+La implementación comienza con la base de datos de Pereira en Firebase. La demo del reto debe cubrir las tres ciudades. La integración de WhatsApp queda para la última fase. [Requisitos de producto](docs/producto/REQUISITOS.md) · [Plan por fases](docs/entrega/MVP.md)
 
-![Recorrido de un apoyo desde el registro hasta la consulta y el tablero público](docs/mapas/recorrido-apoyo.svg)
+[Recorrido de un apoyo en PlantUML](docs/mapas/recorrido-apoyo.puml) · [Fase inicial de Pereira](docs/entrega/LOCAL.md)
 
 ## Documentación
 
 | Si necesitas… | Abre |
 | --- | --- |
-| Entender el problema, el alcance, los actores y los acuerdos | [Contexto del proyecto](docs/CONTEXTO.md) |
+| Entender el problema, los actores y las decisiones abiertas | [Contexto del proyecto](docs/CONTEXTO.md) |
 | Ver las prioridades y los criterios de aceptación | [Requisitos y evaluación del reto](docs/producto/REQUISITOS.md) |
-| Entender el backend y sus integraciones | [Arquitectura](docs/arquitectura/README.md) y [API propuesta](docs/arquitectura/API.md) |
+| Consultar los antecedentes del diseño técnico | [Arquitectura previa](docs/arquitectura/README.md) y [API propuesta](docs/arquitectura/API.md) |
 | Ver las entidades, sus relaciones y las fuentes | [Modelo de datos](docs/datos/MODELO.md) y [catálogo de fuentes](docs/datos/FUENTES.md) |
-| Preparar el piloto, las verificaciones y la demo | [Implementación y demo](docs/entrega/MVP.md) |
-| Abrir los SVG y los tableros editables | [Mapas y diagramas](docs/mapas/README.md) |
+| Revisar la primera fase, las verificaciones y la demo | [Fase inicial de Pereira](docs/entrega/LOCAL.md) e [implementación y demo](docs/entrega/MVP.md) |
+| Consultar y renderizar las fuentes PlantUML | [Mapas y diagramas](docs/mapas/README.md) |
 
 El [índice de documentación](docs/README.md) indica dónde actualizar cada tema cuando cambie el diseño.

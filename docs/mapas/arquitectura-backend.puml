@@ -1,0 +1,45 @@
+@startuml
+title Componentes · Backend hexagonal de Transparentes
+left to right direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor Comerciante
+actor "Entidad autorizada" as Entidad
+actor "Ciudadanía" as Ciudadania
+
+package "Monolito modular" {
+  component "Entradas\nFastAPI, lector CSV y CLI" as Entradas
+  component "Aplicación\nIdentidad, ingestión, apoyos, duplicidades,\ntransparencia, contexto y analítica" as Aplicacion
+  component "Dominio\nEntidades, eventos y reglas" as Dominio
+  interface "Puertos de salida\nRepositorios, UoW, hash,\nproveedores y analítica" as Puertos
+  component "Adaptadores de salida" as Salidas
+  component "Composición\nbootstrap y configuración" as Bootstrap
+
+  Entradas ..> Aplicacion : invoca
+  Aplicacion ..> Dominio : aplica reglas
+  Aplicacion ..> Puertos : usa
+  Salidas ..|> Puertos : implementa
+  Bootstrap ..> Entradas
+  Bootstrap ..> Aplicacion
+  Bootstrap ..> Salidas
+}
+
+database "SQLite" as SQLite
+database "DuckDB local" as DuckDB
+cloud "Socrata y Croma" as Proveedores
+cloud "MotherDuck" as MotherDuck
+
+Comerciante --> Entradas
+Entidad --> Entradas
+Ciudadania --> Entradas
+Salidas --> SQLite : operación
+Salidas --> DuckDB : proyecciones
+Salidas ..> Proveedores : contexto al habilitar
+Salidas ..> MotherDuck : agregados al habilitar
+
+note bottom of Puertos
+  Los puertos pertenecen a la aplicación.
+  Los SDK externos se usan desde los adaptadores.
+end note
+@enduml

@@ -4,7 +4,7 @@
 
 El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo diseño de migraciones.
 
-![Diagrama entidad–relación del registro operativo de Transparentes](../mapas/entidad-relacion.svg)
+[Entidad–relación del registro operativo](../mapas/entidad-relacion.puml) · [Clases del dominio](../mapas/clases-dominio.puml) · [Estados del apoyo](../mapas/estados-apoyo.puml)
 
 ## Entidades operativas
 
@@ -30,6 +30,7 @@ El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo dis
 - Cada alerta apunta a un apoyo evaluado y un candidato distintos. Un apoyo puede aparecer en varias alertas y en cualquiera de los dos roles.
 - Cada reporte puede referenciar un apoyo si se dispone del vínculo autorizado. Un apoyo puede recibir varios reportes.
 - La clave de idempotencia de origen es organización + sistema + ID externo. El alcance de la identidad por HMAC cruza municipios. Un mismo comerciante puede tener apoyos legítimos de distintos programas.
+- La huella y la versión de clave forman una combinación única. La versión corresponde a la clave que produjo la huella.
 - Las entregas contabilizadas se derivan de eventos de entrega vigentes, con correcciones aplicadas. La unidad monetaria inicial es COP entero. La fecha de ocurrencia y la de registro se conservan en UTC.
 
 ## Proyección analítica

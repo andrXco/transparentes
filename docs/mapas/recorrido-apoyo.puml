@@ -1,0 +1,44 @@
+@startuml
+title Actividad · Recorrido de un apoyo
+skinparam shadowing false
+
+|Comerciante|
+start
+:Registrarse por un canal accesible;
+
+|Transparentes|
+:Vincular identidad ficticia y procedencia\nen el registro interoperable;
+
+|Entidad autorizada|
+:Consultar posibles duplicidades\nantes de declarar la entrega;
+if (¿Hay una alerta que requiere revisión?) then (Sí)
+  :Revisar coincidencia y registrar resolución;
+  if (¿La entidad continúa el trámite?) then (Sí)
+  else (No)
+    :Dejar constancia de la decisión;
+    |Comerciante|
+    :Consultar el estado y su historial visible;
+    stop
+  endif
+endif
+
+|Entidad autorizada|
+:Declarar la entrega con tipo, monto,\nfecha y municipio;
+
+|Transparentes|
+:Registrar evento y actualizar el estado;
+fork
+  |Comerciante|
+  :Consultar el caso en privado;
+  :Confirmar la entrega cuando corresponda;
+fork again
+  |Transparentes|
+  :Actualizar la proyección agregada;
+  |Ciudadanía|
+  :Consultar tablero con fecha de corte;
+  if (¿Identifica una irregularidad?) then (Sí)
+    :Enviar un reporte y recibir acuse;
+  endif
+end fork
+stop
+@enduml

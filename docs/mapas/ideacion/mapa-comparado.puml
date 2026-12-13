@@ -1,0 +1,37 @@
+@startmindmap
+title Mapa de contraste · Del problema a la evidencia del reto
+skinparam shadowing false
+
+* Apoyos que se pueden seguir
+** 30 % · Impacto público
+*** Registro de un comerciante antes excluido
+*** Historial y consulta propia de principio a fin
+** 25 % · Solución técnica
+*** Cruce de Pereira, Cali y Manizales
+*** Detección de posibles duplicidades antes de entregar
+*** Tablero agregado y contexto de datos.gov.co y DANE
+** Datos e integraciones
+*** Operación sintética para las tres ciudades
+*** Datos abiertos de datos.gov.co y cifras del DANE
+*** Procedencia, nivel geográfico y fecha de corte
+** Prioridades propuestas para la demo
+*** P0 · Registro único y detección de duplicidades
+*** P0 · Historial del apoyo y consulta de estado
+*** P0 · Tablero agregado y canal accesible
+*** P1 · Reporte de irregularidades si el tiempo alcanza
+*** P1 · Hashes si aportan verificación de integridad
+
+left side
+
+** 20 % · Innovación
+*** Canal sencillo para consultar y reportar
+*** Web liviana y WhatsApp como opciones por evaluar
+** 15 % · Viabilidad
+*** Celulares de gama baja y conectividad limitada
+*** Datos ficticios y publicación agregada
+*** Comerciantes identificados y apoyos consultables
+** 10 % · Pitch
+*** Historia de un comerciante y demo del flujo
+*** Video de 1 a 1,5 min y publicación en LinkedIn o X
+*** Repositorio y docs como apoyo opcional
+@endmindmap

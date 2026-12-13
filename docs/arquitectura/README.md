@@ -1,6 +1,8 @@
 # Arquitectura del backend
 
-[Índice de documentación](../README.md) · [Diagrama hexagonal](../mapas/arquitectura-backend.svg) · [API propuesta](API.md)
+[Índice de documentación](../README.md) · [Componentes](../mapas/arquitectura-backend.puml) · [Clases](../mapas/clases-dominio.puml) · [API](API.md)
+
+**Estado** · Diseño previo con persistencia local. La primera fase vigente implementa la base de datos de Pereira en Firebase y el diseño de su persistencia está pendiente. [Fase inicial de Pereira](../entrega/LOCAL.md)
 
 ## Capas y dependencias
 
@@ -43,7 +45,7 @@ Usar una sesión SQLite por unidad de trabajo y clientes HTTP gestionados por el
 2. **Contexto territorial.** Un comando periódico consulta Croma y Socrata mediante puertos, valida el esquema y registra un snapshot trazable. Cada indicador lleva fuente, serie, periodo, unidad, nivel geográfico y fecha de consulta.
 3. **Transparencia.** Un proceso por lotes proyecta entregas y contexto compatible hacia DuckDB. MotherDuck puede servir la proyección agregada en la nube. El cruce territorial usa DIVIPOLA y periodos compatibles. El tablero lee la proyección con fecha de corte y la consulta privada lee el registro operativo autorizado.
 
-![Flujos operativo, territorial y analítico](../mapas/flujos-de-datos.svg)
+[Flujos de datos](../mapas/flujos-de-datos.puml) · [Secuencia de ingestión y duplicidad](../mapas/secuencia-ingesta.puml)
 
 ## Identidad, evidencia e integridad
 
@@ -88,4 +90,4 @@ backend/
   pyproject.toml
 ```
 
-Stack inicial propuesto: FastAPI, Pydantic, SQLAlchemy, Alembic, httpx, DuckDB y pytest, con criptografía estándar de Python. El [plan de implementación](../entrega/MVP.md) recoge configuración local, decisiones de despliegue y verificación.
+El stack de esta propuesta incluía FastAPI, Pydantic, SQLAlchemy, Alembic, httpx, DuckDB y pytest, con criptografía estándar de Python. El [despliegue del diseño previo](../mapas/despliegue-local.puml) muestra el proceso, el almacenamiento en disco y los fixtures.

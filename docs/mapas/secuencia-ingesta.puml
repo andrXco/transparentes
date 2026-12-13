@@ -1,0 +1,55 @@
+@startuml
+title Secuencia · Ingestión operativa y verificación de duplicidad
+hide footbox
+autonumber
+skinparam shadowing false
+
+actor "Entidad autorizada" as Entidad
+participant "Adaptador HTTP / CSV" as Entrada
+participant "Aplicación\nIngestión y apoyos" as App
+participant "Puerto de identidad\nHMAC-SHA256" as HMAC
+database "SQLite vía repositorios y UoW" as SQLite
+
+Entidad -> Entrada : Presentar lote CSV
+Entrada -> App : Entregar comandos normalizados y contexto autorizado
+
+loop Por cada registro válido
+  group Unidad de trabajo por registro
+    App -> SQLite : Buscar (organización, sistema, id_externo)
+    alt Reintento del mismo registro
+      SQLite --> App : Referencia existente
+      App -> App : Devolver resultado guardado
+    else Alta de registro
+      App -> HMAC : Calcular huella del ID ficticio normalizado
+      HMAC --> App : Digest y versión de clave
+      App -> SQLite : Resolver identidad y consultar apoyos candidatos
+      SQLite --> App : Coincidencias operativas
+      App -> App : Evaluar compatibilidad por programa, tipo y periodo
+      App -> SQLite : Guardar procedencia, caso, evento y alerta si aplica
+      alt Escritura correcta
+        App -> SQLite : Commit
+      else Error de persistencia
+        App -> SQLite : Rollback
+      end
+    end
+  end
+end
+
+App --> Entrada : Resultado por registro
+Entrada --> Entidad : Resumen de importación
+
+== Antes de declarar una entrega nueva ==
+Entidad -> Entrada : Registrar evento de entrega
+Entrada -> App : Validar permisos y transición solicitada
+group Unidad de trabajo de entrega
+  App -> SQLite : Consultar estado y candidatos vigentes
+  alt Coincidencia que requiere revisión
+    App -> SQLite : Guardar alerta y confirmar transacción
+    App --> Entrada : Entrega pendiente de revisión
+  else Transición autorizada y sin alerta abierta
+    App -> SQLite : Guardar evento y estado; confirmar transacción
+    App --> Entrada : Entrega declarada
+  end
+end
+Entrada --> Entidad : Resultado de la operación
+@enduml
