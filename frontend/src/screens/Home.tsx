@@ -1,8 +1,14 @@
 import { Icon, Button, Stat, PublicHeader } from "../components/ui";
 import { CaseLookup } from "./Passport";
 import type { Page } from "../navigation";
+import { formatCop, formatCount, formatDay, totals } from "./observatory/model";
+import { usePublicData } from "./observatory/usePublicData";
 
 export default function Home({ go }: { go: (page: Page) => void }) {
+  const state = usePublicData();
+  const summary = state.status === "ready" ? state.data.summary : undefined;
+  const total = summary ? totals(summary.cells) : undefined;
+  const pending = state.status === "loading" ? "…" : "—";
   return (
     <>
       <PublicHeader go={go} />
@@ -23,7 +29,11 @@ export default function Home({ go }: { go: (page: Page) => void }) {
             <div>
               <span className="section-eyebrow">Resultados públicos</span>
               <h2>Tres ciudades, un avance visible</h2>
-              <p>Datos de demostración de los apoyos registrados en Colombia.</p>
+              <p>
+                {summary?.simulated === false
+                  ? "Entregas publicadas por las ciudades del piloto."
+                  : "Datos ficticios de demostración de las ciudades del piloto."}
+              </p>
             </div>
             <Button variant="secondary" onClick={() => go("observatory")}>
               Ver observatorio <Icon name="arrow" />
@@ -31,18 +41,21 @@ export default function Home({ go }: { go: (page: Page) => void }) {
           </div>
           <div className="impact-layout">
             <div className="impact-stats">
-              <Stat value="420" label="Solicitudes registradas" />
-              <Stat value="184" label="Apoyos asignados" />
-              <Stat value="126" label="Entregas confirmadas" />
-              <div className="impact-progress">
+              <Stat value={total ? formatCount(total.count) : pending} label="Entregas publicadas" />
+              <Stat value={total ? formatCount(total.municipalities) : pending} label="Ciudades con datos" />
+              <Stat value={total ? formatCop(total.amount) : pending} label="Monto entregado" />
+              <div className="impact-progress" aria-live="polite">
                 <div>
-                  <span>Entregas confirmadas</span>
-                  <strong>68%</strong>
+                  <span>{summary?.simulated ? "Datos ficticios · corte" : "Corte de los datos"}</span>
+                  <strong>{summary ? formatDay(summary.cutoff_at) : pending}</strong>
                 </div>
-                <div className="progress-track">
-                  <span />
-                </div>
-                <p>126 de 184 apoyos asignados ya cuentan con confirmación.</p>
+                <p>
+                  {state.status === "error"
+                    ? "No pudimos cargar los datos públicos. Inténtalo de nuevo más tarde."
+                    : summary
+                      ? `Fuente: ${summary.source}. Solo se publican las cifras que protegen la privacidad de las personas.`
+                      : "Cargando los datos públicos…"}
+                </p>
               </div>
             </div>
             <figure className="colombia-map">
@@ -51,7 +64,11 @@ export default function Home({ go }: { go: (page: Page) => void }) {
                   <span>Presencia territorial</span>
                   <strong>Colombia</strong>
                 </div>
-                <small>3 ciudades activas</small>
+                <small>
+                  {total
+                    ? `${total.municipalities} ${total.municipalities === 1 ? "ciudad" : "ciudades"} con datos`
+                    : "Ciudades del piloto"}
+                </small>
               </figcaption>
               <svg
                 aria-label="Mapa ilustrado de Colombia con Cali, Pereira y Manizales destacadas"
