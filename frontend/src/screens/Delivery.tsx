@@ -159,8 +159,8 @@ function EvidencePanel({ supportId, eventId, credential }: { supportId: string; 
       </fieldset>
       {error && <p role="alert">{error}</p>}
       {uploaded.length > 0 && <ul aria-label="Evidencias adjuntadas en esta sesión">
-        {uploaded.map((item) => <li key={item.evidence_id} className="break-all">
-          <span role="status"><Icon name="check" /> Evidencia guardada · {extensions[item.media_type].toUpperCase()} · {formatBytes(item.size_bytes)} · SHA-256 {item.sha256}</span>
+        {uploaded.map((item) => <li key={item.evidence_id}>
+          <span role="status"><Icon name="check" /> Evidencia guardada · {extensions[item.media_type].toUpperCase()} · {formatBytes(item.size_bytes)} · SHA-256 <span className="break-all">{item.sha256}</span></span>
           <div className="button-row"><Button variant="secondary" onClick={() => { void download(item); }}>Descargar</Button></div>
         </li>)}
       </ul>}
