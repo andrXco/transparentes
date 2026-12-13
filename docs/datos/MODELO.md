@@ -14,6 +14,7 @@ El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo dis
 | `organization` | ID (PK), nombre, tipo. Puede ser emisor del programa, fuente de un registro o ambos. |
 | `program` | ID (PK), organización emisora (FK), nombre y política de compatibilidad por definir. |
 | `merchant` | ID interno (PK), digest HMAC, versión de clave y caracterización mínima opcional. El digest y la versión se reservan para comparaciones internas. |
+| `merchant_profile` | Comerciante (PK y FK), municipio del piloto opcional y actividad económica opcional de lista cerrada (#67). Solo existe si el titular declaró alguno de los dos campos. No admite datos sensibles. |
 | `support` | ID (PK), código de caso, comerciante (FK), programa (FK), municipio del caso (FK), tipo, estado vigente y referencia a resultado cuando exista. |
 | `source_record` | ID (PK), organización (FK), comerciante (FK), municipio de origen (FK), apoyo opcional (FK), sistema, ID externo y fecha de ingestión. |
 | `support_event` | ID (PK), apoyo (FK), secuencia, tipo, actor y canal, monto COP opcional, fechas de ocurrencia y registro, fuente si aplica y referencia a corrección si existe. En fase de integridad se añaden versión de serialización, hash previo y hash del evento. |
@@ -28,6 +29,8 @@ El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo dis
 - Cada programa tiene una entidad emisora. Cada apoyo tiene un comerciante, un programa y un municipio del caso. Cada una de esas entidades puede participar en cero o más apoyos en su relación correspondiente.
 - Cada registro de origen referencia un comerciante, una organización y un municipio de origen. Puede existir antes de asociarse a un apoyo. Un apoyo puede tener varios registros de procedencia.
 - Cada evento pertenece a un apoyo. El alta de un apoyo conserva al menos un evento inicial. La secuencia es única por apoyo.
+- Cada comerciante tiene cero o una caracterización mínima.
+- Una solicitud ciudadana es un apoyo cuyo registro de origen usa `system = "canal-ciudadano"` y `external_id = case_id`, con la entidad receptora configurada como organización. Cada titular tiene como máximo tres solicitudes ciudadanas abiertas.
 - Cada alerta apunta a un apoyo evaluado y un candidato distintos. Un apoyo puede aparecer en varias alertas y en cualquiera de los dos roles.
 - Cada reporte puede referenciar un apoyo si se dispone del vínculo autorizado. Un apoyo puede recibir varios reportes.
 - Cada evidencia pertenece a un evento `delivered` o `corrected`. Un evento puede tener varias evidencias, y un mismo archivo (`sha256`) se registra una sola vez por evento.

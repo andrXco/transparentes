@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     socrata_app_token: SecretStr | None = None
     frontend_dist_path: Path = Path("../frontend/dist")
     evidence_path: Path = Path("data/evidence")
+    # Receiving program of citizen requests per pilot municipality (#67).
+    citizen_programs: dict[PilotMunicipality, Annotated[str, Field(min_length=1, max_length=64)]] = Field(
+        default_factory=dict
+    )
 
     @field_validator("institution_credentials")
     @classmethod

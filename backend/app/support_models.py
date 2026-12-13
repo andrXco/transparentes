@@ -11,6 +11,9 @@ AmountCOP = Annotated[int, Field(strict=True, ge=0, le=9_007_199_254_740_991)]
 EventType = Literal["review_started", "approved", "rejected", "delivered", "corrected", "recovery_reported"]
 RecoveryResult = Literal["reactivated", "not_reactivated", "unknown"]
 Status = Literal["registered", "under_review", "approved", "delivered", "rejected"]
+# Closed catalogs of the citizen channel (#67), aligned with screen 02.
+CitizenSupportType = Literal["bono", "insumos", "capacitacion"]
+EconomicActivity = Literal["street_vending", "personal_services", "artisan_production"]
 
 
 def timestamp_input(value: str) -> str:
