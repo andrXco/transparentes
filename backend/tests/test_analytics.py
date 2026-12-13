@@ -295,9 +295,41 @@ def test_official_snapshots_keep_scope_and_public_payload_is_private(pilot):
         monthly, = client.get("/v1/public/territories?period_type=month").json()["indicators"]
         assert monthly["geography_level"] == "chamber_jurisdiction" and monthly["value"] == 29118
         assert client.get("/v1/public/territories?period=2026-Q4").json() == {"indicators": []}
-        assert client.get("/v1/public/territories?municipality=76001").json() == {"indicators": []}
+        assert client.get("/v1/public/territories?municipality=11001").json() == {"indicators": []}
         for invalid in ("period=2026-13", "period=18", "period_type=weekly"):
             assert client.get(f"/v1/public/territories?{invalid}").status_code == 422
+
+
+@pytest.mark.parametrize(("city", "name", "chamber", "values"), [
+    ("76001", "Cali", "camara-08", (9.7829, 11.9, 75.3, 107322)),
+    ("17001", "Manizales", "camara-20", (8.0976, 13.9, 70.4, 27252)),
+])
+def test_public_territories_serves_selected_city_from_snapshot(pilot, city, name, chamber, values):
+    settings = pilot.model_copy(update={"territory_source": "http"})
+    route = "/v1/public/territories"
+    with TestClient(create_app(settings)) as client:
+        response = client.get(route, params={"municipality": city})
+        assert response.status_code == 200
+        indicators = response.json()["indicators"]
+        assert len(indicators) == 4
+        assert {
+            (row["geography_code"], row["geography_name"], row["geography_level"],
+             row["period"], row["period_type"], row["value"])
+            for row in indicators
+        } == {
+            (city, f"{name} A.M.", "metropolitan_area", "2026-10", "rolling_quarter", values[0]),
+            (city, name, "municipality", "2018", "census_year", values[1]),
+            (city, name, "municipality", "2018", "census_year", values[2]),
+            (chamber, f"Cámara de Comercio de {name} (jurisdicción)",
+             "chamber_jurisdiction", "2026-12", "month", values[3]),
+        }
+        assert all(
+            row["provider"] and row["dataset_url"].startswith("https://")
+            and row["source_as_of"] and not row["simulated"]
+            for row in indicators
+        )
+        filtered = client.get(route, params={"municipality": city, "period_type": "month"})
+        assert filtered.json()["indicators"] == [row for row in indicators if row["period_type"] == "month"]
 
 
 def test_public_territories_exposes_only_compatible_fields(pilot, monkeypatch):
