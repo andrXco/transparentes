@@ -1,96 +1,96 @@
-import { type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { api, ApiError } from "../api/client";
+import { saveCredential } from "../api/session";
 import { Icon, Button, Field, Notice, PublicHeader, PageHeading } from "../components/ui";
+import { caseKey, demoIdentity, DemoDocumentInput, DocumentTypeFields } from "./Passport";
 import type { Page } from "../navigation";
 
 export default function Request({ go }: { go: (page: Page) => void }) {
-  const submit = (event: FormEvent) => {
+  const [pending, setPending] = useState(false);
+  const [credential, setCredential] = useState("");
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    go("received");
-  };
+    if (pending || credential) return;
+    const form = event.currentTarget;
+    setPending(true);
+    setError("");
+    try {
+      const registration = await api.post("/v1/merchants", {
+        body: demoIdentity(new FormData(form)),
+      });
+      saveCredential("merchant", registration.access_token);
+      sessionStorage.removeItem(caseKey);
+      form.reset();
+      setCredential(registration.access_token);
+    } catch (failure) {
+      setError(
+        failure instanceof ApiError && failure.status === 409
+          ? "Ya existe un registro para esos datos. Si tienes una credencial, úsala para consultar."
+          : failure instanceof ApiError && failure.status === 422
+            ? "Revisa el país, el tipo y el número del documento ficticio."
+            : "El registro no está disponible en este momento. Inténtalo de nuevo.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
     <>
       <PublicHeader go={go} />
       <main className="page-shell content-page">
         <PageHeading
-          eyebrow="Paso 1 de 2"
           title="Solicitar apoyo"
-          description="Cuéntanos qué necesitas para volver a trabajar."
+          description="Puedes registrar una identidad ficticia del piloto. La solicitud de apoyo aún no está disponible."
         />
         <div className="two-column-layout">
-          <form className="panel form-panel" onSubmit={submit}>
+          <form className="panel form-panel" onSubmit={submit} aria-busy={pending}>
             <div className="panel-title">
               <span>01</span>
               <div>
-                <h2>Tu actividad y necesidad</h2>
-                <p>Completa los datos principales de tu solicitud.</p>
+                <h2>Registro del comerciante</h2>
+                <p>Usa los datos de prueba del piloto.</p>
               </div>
             </div>
-            <div className="form-grid">
-              <Field label="Número de cédula">
-                <input defaultValue="1.088.245.610" inputMode="numeric" required />
-              </Field>
-              <Field label="Teléfono de contacto">
-                <input defaultValue="310 555 0184" inputMode="tel" type="tel" required />
-              </Field>
-              <Field label="Ciudad">
-                <select defaultValue="Pereira">
-                  <option>Pereira</option>
-                  <option>Manizales</option>
-                  <option>Cali</option>
-                </select>
-              </Field>
-              <Field label="Actividad económica">
-                <select defaultValue="Venta ambulante">
-                  <option>Venta ambulante</option>
-                  <option>Servicios personales</option>
-                  <option>Producción artesanal</option>
-                </select>
-              </Field>
-              <Field label="Dirección de residencia" className="full-field">
-                <input defaultValue="Carrera 8 # 24-16, barrio Cuba" required />
-              </Field>
-              <Field label="Punto habitual de trabajo" className="full-field">
-                <input
-                  defaultValue="Sector Plaza de Bolívar, costado de la carrera 7"
-                  required
-                />
-              </Field>
-              <Field label="¿Qué necesitas para retomar tu actividad?">
-                <input defaultValue="Reponer herramientas de trabajo" required />
-              </Field>
-              <Field label="Monto solicitado (COP)">
-                <input
-                  aria-label="Monto solicitado en pesos colombianos"
-                  defaultValue="2.500.000"
-                  inputMode="numeric"
-                  required
-                />
-              </Field>
-              <Field label="Apoyos que ya recibiste">
-                <input defaultValue="Ayuda alimentaria" />
-              </Field>
-            </div>
-            <label className="check-field">
-              <input type="checkbox" defaultChecked required />
-              <span>
-                Acepto el tratamiento de mis datos para gestionar esta solicitud. Mi información
-                personal no será publicada.
-              </span>
-            </label>
+            {credential ? (
+              <>
+                <div className="inline-success" role="status">
+                  <Icon name="check" /> Registro completado.
+                </div>
+                <Field label="Tu credencial">
+                  <input value={credential} readOnly aria-describedby="credential-note" />
+                </Field>
+                <p id="credential-note">
+                  Guárdala en un lugar seguro. Se muestra una sola vez y la necesitarás para
+                  consultar en otra sesión.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="form-grid">
+                  <Field label="Documento ficticio">
+                    <DemoDocumentInput />
+                  </Field>
+                  <DocumentTypeFields />
+                </div>
+                {error && <p role="alert">{error}</p>}
+                <button type="submit" className="app-button app-button-primary" disabled={pending}>
+                  {pending ? "Registrando…" : "Registrar comerciante"} <Icon name="arrow" />
+                </button>
+              </>
+            )}
             <div className="button-row">
-              <Button type="submit">
-                Enviar solicitud <Icon name="arrow" />
-              </Button>
               <Button variant="secondary" onClick={() => go("home")}>
                 Volver al inicio
               </Button>
             </div>
           </form>
           <div className="side-stack">
-            <Notice title="¿Necesitas ayuda?" icon="eye">
-              Puedes registrar tu solicitud con atención asistida. Este formulario muestra un
-              ejemplo del proceso completo.
+            <Notice title="Solicitud de apoyo no disponible" icon="eye">
+              El registro del comerciante está habilitado. La caracterización y el envío de
+              solicitudes se habilitarán más adelante.
             </Notice>
             <div className="privacy-card">
               <Icon name="lock" />

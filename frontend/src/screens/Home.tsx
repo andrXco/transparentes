@@ -1,4 +1,5 @@
 import { Icon, Button, Stat, PublicHeader } from "../components/ui";
+import { CaseLookup } from "./Passport";
 import type { Page } from "../navigation";
 
 export default function Home({ go }: { go: (page: Page) => void }) {
@@ -10,28 +11,10 @@ export default function Home({ go }: { go: (page: Page) => void }) {
           <div className="query-shell">
             <h1>¿Cómo va tu solicitud?</h1>
             <p>Ingresa la referencia que recibiste al completar el registro.</p>
-            <form
-              className="query-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                sessionStorage.setItem("traza-identity-verified", "true");
-                go("passport");
-              }}
-            >
-              <div className="query-fields">
-                <label>
-                  <span>Número de solicitud</span>
-                  <input defaultValue="TRZ-0042" required />
-                </label>
-                <label>
-                  <span>Número de cédula</span>
-                  <input inputMode="numeric" placeholder="Ingresa tu cédula" required />
-                </label>
-              </div>
-              <button type="submit">
-                Consultar estado <Icon name="arrow" />
-              </button>
-            </form>
+            <CaseLookup home onFound={() => go("passport")} />
+            <Button variant="secondary" className="mt-4" onClick={() => go("passport")}>
+              Tengo un código de registro asistido
+            </Button>
           </div>
         </section>
 
@@ -84,20 +67,28 @@ export default function Home({ go }: { go: (page: Page) => void }) {
                   <circle cx="145" cy="235" r="15" />
                   <circle cx="145" cy="235" r="5" />
                   <path d="M159 229h77" />
-                  <text x="168" y="221">Manizales</text>
-                  <text className="map-value" x="168" y="243">30 entregas</text>
+                  <text x="168" y="221">
+                    Manizales
+                  </text>
+                  <text className="map-value" x="168" y="243">
+                    30 entregas
+                  </text>
                 </g>
                 <g className="map-location map-pereira">
                   <circle cx="137" cy="258" r="15" />
                   <circle cx="137" cy="258" r="5" />
                   <path d="M151 263h98" />
-                  <text x="163" y="279">Pereira · 42 entregas</text>
+                  <text x="163" y="279">
+                    Pereira · 42 entregas
+                  </text>
                 </g>
                 <g className="map-location map-cali">
                   <circle cx="124" cy="299" r="15" />
                   <circle cx="124" cy="299" r="5" />
                   <path d="M138 304h91" />
-                  <text x="150" y="320">Cali · 54 entregas</text>
+                  <text x="150" y="320">
+                    Cali · 54 entregas
+                  </text>
                 </g>
               </svg>
               <p>Información agregada. Sin datos personales.</p>
