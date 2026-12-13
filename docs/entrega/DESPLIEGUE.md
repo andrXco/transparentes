@@ -30,8 +30,11 @@ El host y la publicación por HTTPS se coordinan en
 `staging` y `production` como entornos con acceso desde `main`. En `production`,
 configura a `andrXco` como revisor requerido. El workflow manual
 **Approve a deployment image** verifica en GHCR el digest del Release y registra
-la aprobación de producción después de la revisión del entorno. El operador
-ejecuta Compose en el host acordado.
+la aprobación de producción después de la revisión del entorno. Si GitHub no
+ofrece revisores requeridos para el plan y la visibilidad del repositorio, el
+workflow bloquea la promoción y la decisión queda en
+[#82](https://github.com/andrXco/transparentes/issues/82). El operador ejecuta
+Compose en el host acordado.
 
 Usa Docker Compose 2.24.4 o posterior. Crea `.env.staging` y
 `.env.production` en la raíz, con acceso restringido al operador del entorno.
