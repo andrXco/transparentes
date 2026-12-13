@@ -6,7 +6,7 @@
 
 | Fuente | Aporte al proyecto | Estado |
 | --- | --- | --- |
-| Pereira municipal y privada | Dos fuentes sintéticas independientes para probar ingestión y coincidencias. | Fixtures por crear. |
+| Pereira municipal y privada | Dos fuentes sintéticas independientes para probar ingestión y coincidencias. | [Fixtures y resultados esperados](../../backend/fixtures/pereira/README.md). |
 | Cali y Manizales | Fuentes sintéticas adicionales para probar cruce intermunicipal. | Fixtures por crear con el mismo contrato. |
 | Registros municipales, Gobierno nacional y sector privado | Referencias de origen institucional. El reto menciona el formulario, tablero y fondo de Cali y las rutas municipales de Pereira y Manizales. | El evento carece de integraciones institucionales habilitadas. [Reto oficial](https://hack.usecroma.com/retos/apoyos-que-se-pueden-seguir/md) |
 | Datos.gov.co / Socrata | Datos abiertos en CSV o JSON para contexto y cruce territorial compatible. | Verificado: RUES de Confecámaras (`c82u-588k`), matrículas activas de personas naturales por jurisdicción de cámara. [Snapshots y consulta](../../backend/snapshots/territorios/README.md) |
