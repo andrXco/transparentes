@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 from logging import getLogger
 from typing import Literal
 
@@ -34,11 +35,12 @@ def create_app(
     async def lifespan(api: FastAPI) -> AsyncIterator[None]:
         api.state.engine = create_database_engine(configuration)
         access_log = getLogger("uvicorn.access")
-        access_log.addFilter(omit_report_access_log)
+        report_log_filter = partial(omit_report_access_log)
+        access_log.addFilter(report_log_filter)
         try:
             yield
         finally:
-            access_log.removeFilter(omit_report_access_log)
+            access_log.removeFilter(report_log_filter)
             api.state.engine.dispose()
 
     api = FastAPI(title="Transparentes", version="0.1.0", lifespan=lifespan)
