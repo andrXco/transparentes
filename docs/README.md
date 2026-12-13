@@ -2,6 +2,8 @@
 
 [Volver al inicio](../README.md)
 
+[Project guide and requirements matrix](PROJECT_GUIDE.md) · [Cryptographic integrity and verification](arquitectura/INTEGRITY.md)
+
 | Tema | Documento de referencia | Actualizar cuando cambie… |
 | --- | --- | --- |
 | Producto | [Contexto](CONTEXTO.md) y [requisitos](producto/REQUISITOS.md) | El alcance, los perfiles o la evidencia necesaria para cumplir el reto. |

@@ -4,9 +4,9 @@
 
 # Transparentes
 
-Transparentes is a civic-tech prototype for tracking earthquake recovery assistance for informal merchants in Cali, Pereira, and Manizales, Colombia. The web app, **Traza**, gives merchants a private way to follow their cases and gives the public a way to see what assistance was delivered, where, when, and for how much.
+Transparentes is a civic-tech prototype built by **Cinco Reyes** to track earthquake recovery assistance for informal merchants in Cali, Pereira, and Manizales, Colombia. The web app, **Traza**, gives merchants a private way to follow their cases and gives the public a way to see what assistance was delivered, where, when, and for how much.
 
-[What we built](#what-we-built) · [App preview](#app-preview) · [Architecture](#architecture) · [Run locally](#run-locally) · [Hackathon](#hackathon)
+[What we built](#what-we-built) · [App preview](#app-preview) · [Architecture](#architecture) · [Run locally](#run-locally) · [Project guide](docs/PROJECT_GUIDE.md) · [Hackathon](#hackathon)
 
 ## The problem
 
@@ -58,10 +58,16 @@ flowchart LR
 | --- | --- |
 | Web client | React 19, TypeScript, Vite, and Tailwind CSS. The typed API client is generated from the OpenAPI contract. |
 | API and persistence | FastAPI, SQLAlchemy, and Alembic. Merchant and institution credentials scope access to cases and evidence. |
-| Integrity | The ledger appends status changes and corrections as events. A SHA-256 hash chain helps verify event history, and the CLI can export and verify separately signed checkpoints. |
+| Integrity | The ledger appends status changes and corrections as events. SHA-256 links each event to the preceding event for that case, and Ed25519 signatures authenticate checkpoints held outside the backend. |
 | Local environment | Docker Compose runs the API and web client together and keeps the SQLite database and evidence files in a persistent volume. |
 
 [Architecture notes](docs/arquitectura/README.md) · [Checkpoint procedure](docs/entrega/CHECKPOINT.md)
+
+## Verifiable history
+
+Each case has its own SHA-256 event chain. The backend hashes a versioned representation of each event, including its sequence and the previous digest. A correction adds a new event and preserves the earlier record. The local verifier checks the whole chain against the stored head. An independently signed Ed25519 checkpoint lets a reviewer confirm that the recorded history still contains the certified prefix, even after valid events are added.
+
+The project also uses HMAC-SHA-256 to derive pseudonymous merchant fingerprints and SHA-256 to check the contents of delivery evidence files. These mechanisms serve different parts of the architecture. The [integrity guide](docs/arquitectura/INTEGRITY.md) explains what each check covers and how to run it. [Independent validation record](https://github.com/andrXco/transparentes/issues/58)
 
 ## Data and transparency
 
@@ -126,8 +132,10 @@ The `develop` branch also contains a separate [geographic evidence API](https://
 
 | Topic | Reference |
 | --- | --- |
+| Full project guide and requirements matrix | [Project guide](docs/PROJECT_GUIDE.md) · [Requirements and verification matrix](docs/PROJECT_GUIDE.md#requirements-and-verification-matrix) |
 | Project context and scope | [Project context](docs/CONTEXTO.md) · [Product requirements](docs/producto/REQUISITOS.md) · [MVP plan](docs/entrega/MVP.md) |
 | Domain and design | [Data model](docs/datos/MODELO.md) · [Diagrams](docs/mapas/README.md) |
+| Event history and cryptographic checks | [Integrity architecture](docs/arquitectura/INTEGRITY.md) · [Custody procedure](docs/entrega/CHECKPOINT.md) |
 | API and client | [API reference](docs/arquitectura/API.md) · [Frontend README](frontend/README.md) |
 | Repository workflow | [Collaboration guide](AGENTS.md) · [Documentation index](docs/README.md) |
 
@@ -140,11 +148,13 @@ The `develop` branch also contains a separate [geographic evidence API](https://
   </picture>
 </a>
 
-We built Transparentes for the **Transparency** track at GovTech Hackathon 2026, held on December 12–13 at Universidad del Rosario in Bogotá. Colombia’s Ministry of Information and Communications Technologies (MinTIC) set the challenge, *Trackable Recovery Assistance*, to make aid delivery easier to follow and verify while protecting personal information. [Official challenge brief](https://hack.usecroma.com/retos/apoyos-que-se-pueden-seguir) · [Event website](https://latamgovtech.com/hackathon)
+Cinco Reyes participated in the **Transparency** track at GovTech Hackathon 2026, held on December 12–13 at Universidad del Rosario in Bogotá. Colombia’s Ministry of Information and Communications Technologies (MinTIC) set the challenge, *Trackable Recovery Assistance*, to make aid delivery easier to follow and verify while protecting personal information. [Official challenge brief](https://hack.usecroma.com/retos/apoyos-que-se-pueden-seguir) · [Event website](https://latamgovtech.com/hackathon)
 
 ## Credits
 
-Event marks and partner logos come from the [official hackathon site](https://hack.usecroma.com/). [Project contributors](https://github.com/andrXco/transparentes/graphs/contributors)
+**Cinco Reyes** · [Project contributors](https://github.com/andrXco/transparentes/graphs/contributors)
+
+Event marks and partner logos come from the [official hackathon site](https://hack.usecroma.com/).
 
 | <img src="https://hack.usecroma.com/icon.png?icon.30okv94i5r6j2.png" width="36" height="36" alt="GovTech Hackathon icon"> | <img src="https://hack.usecroma.com/partners/croma.svg" width="74" alt=""> | <img src="https://hack.usecroma.com/partners/claude-community.webp" width="100" alt=""> | <img src="https://hack.usecroma.com/partners/motherduck.svg" width="96" alt=""> |
 | :---: | :---: | :---: | :---: |
