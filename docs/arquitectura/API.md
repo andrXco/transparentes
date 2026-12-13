@@ -34,3 +34,9 @@ Construye agregados reconstruibles por ciudad, tipo y mes a partir de entregas v
 Como propuesta para la revisión de #9, la demo ofrece celdas fijas de ciudad, tipo y mes y suprime las que tienen menos de cinco entregas. Los filtros seleccionan celdas publicadas y el endpoint omite totales marginales que permitirían reconstruir las suprimidas.
 
 La prueba de contrato valida el documento y comprueba los métodos, identificadores, códigos y esquemas de seguridad de las operaciones que FastAPI va publicando. Los módulos de importación, duplicidad y proyección usan este archivo como propuesta de integración para revisión en el issue #2.
+
+## Integración de apoyos y duplicidad
+
+El backend local resuelve las credenciales institucionales mediante `TRANSPARENTES_INSTITUTION_CREDENTIALS`. Es una matriz JSON de objetos con `actor_id`, `organization_id` y `token`. Genera cada token fuera de Git. La organización de la credencial debe tener un programa en la base operativa.
+
+El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. La composición de FastAPI recibe la política de revisión mediante `create_app(delivery_review=...)`. La política usa la conexión SQLite de la misma unidad de trabajo. Al autorizar, la transacción conserva la revisión y la entrega. Al pedir revisión, puede conservar la alerta y la API devuelve `duplicate_review_required`. Hasta conectar #7, la declaración de entrega devuelve `unavailable`.
