@@ -46,6 +46,7 @@ def summary(
         result = public_summary(
             request.app.state.engine,
             threshold=request.app.state.settings.suppression_threshold,
+            min_merchants=request.app.state.settings.suppression_min_merchants,
             municipality=municipality,
             period=period,
             support_type=support_type,

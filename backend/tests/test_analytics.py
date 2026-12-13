@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from app.analytics import public_summary, refresh_projection
 from app.analytics_cli import main as analytics_cli_main
 from app.cli import main
+from app.config import Settings
 from app.adapters.outbound.providers import build_providers
 from app.application.territory import territory_context
 from app.analytics_models import TerritoryIndicator
@@ -157,6 +158,33 @@ def test_d6_filters_cannot_reconstruct_either_hidden_group(pilot):
                     assert client.get(url, params=params).json() == expected
 
 
+def test_merchant_minimum_from_environment_filters_existing_projection(pilot, monkeypatch):
+    key = "TRANSPARENTES_SUPPRESSION_MIN_MERCHANTS"
+    monkeypatch.delenv(key, raising=False)
+    with connect(pilot.sqlite_path) as db:
+        for merchant in merchants(db) + [MERCHANT_ID]:
+            add_support(db, merchant=merchant)
+
+    def configured():
+        return Settings(_env_file=None, database_path=pilot.sqlite_path, suppression_threshold=5)
+
+    initial = configured()
+    assert initial.suppression_min_merchants == 5
+    with TestClient(create_app(initial)) as client:
+        refresh_projection(client.app.state.engine)
+        summary = client.get("/v1/public/summary").json()
+        assert summary["cells"][0]["count"] == 6
+        assert "merchant_count" not in summary["cells"][0]
+
+    monkeypatch.setenv(key, "6")
+    with TestClient(create_app(configured())) as client:
+        assert client.get("/v1/public/summary").json() == summary | {"cells": []}
+
+    monkeypatch.setenv(key, "4")
+    with pytest.raises(ValidationError, match="suppression_min_merchants"):
+        configured()
+
+
 def test_summary_without_successful_refresh_is_unavailable(pilot):
     with TestClient(create_app(pilot)) as client:
         assert client.get("/v1/public/summary").status_code == 503
@@ -200,7 +228,8 @@ def test_failed_sqlite_publish_keeps_previous_snapshot(pilot):
         engine.dispose()
 
 
-def test_seed_reconciles_before_and_after_delivery(settings):
+def test_seed_reconciles_before_and_after_delivery(settings, monkeypatch):
+    monkeypatch.setattr("app.cli.DELIVERIES", "not-used-by-import-only-test.csv")
     assert main(["demo", "seed", "--city", "66001"], settings) == 0
     assert main(["analytics", "refresh"], settings) == 0
     with connect(settings.sqlite_path) as db:

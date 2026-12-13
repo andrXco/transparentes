@@ -11,7 +11,7 @@ from sqlalchemy.engine import Engine
 from app.adapters.outbound.analytics import DuckDBGateway
 from app.application.analytics import AnalyticsGateway, Delivery
 from app.analytics_models import SummaryCell
-from app.config import SUPPRESSION_THRESHOLD
+from app.config import SUPPRESSION_MIN_MERCHANTS, SUPPRESSION_THRESHOLD
 
 
 SUMMARY_SOURCE = "Piloto local SQLite"
@@ -115,6 +115,7 @@ def public_summary(
     engine: Engine,
     *,
     threshold: int = SUPPRESSION_THRESHOLD,
+    min_merchants: int = SUPPRESSION_MIN_MERCHANTS,
     municipality: str | None = None,
     period: str | None = None,
     support_type: str | None = None,
@@ -129,8 +130,8 @@ def public_summary(
         if metadata is None:
             return None
 
-        filters = ["count >= :threshold", "merchant_count >= 5"]
-        parameters: dict[str, Any] = {"threshold": threshold}
+        filters = ["count >= :threshold", "merchant_count >= :min_merchants"]
+        parameters: dict[str, Any] = {"threshold": threshold, "min_merchants": min_merchants}
         for column, value in (
             ("municipality", municipality), ("period", period), ("support_type", support_type)
         ):
