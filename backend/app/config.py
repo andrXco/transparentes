@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -32,6 +33,7 @@ class Settings(BaseSettings):
     identity_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     identity_key_version: Annotated[int, Field(ge=1)] = 1
     suppression_threshold: int = Field(default=SUPPRESSION_THRESHOLD, ge=1)
+    duplicate_window_days: Annotated[int, Field(ge=0, le=timedelta.max.days)] = 30
     territory_source: Literal["snapshot", "http"] = "snapshot"
     territory_snapshot_path: Path = Path("snapshots/territorios/indicadores.csv")
     croma_api_key: Annotated[SecretStr, Field(min_length=16)] | None = None

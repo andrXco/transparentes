@@ -9,14 +9,22 @@ import sys
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from getpass import GetPassWarning, getpass
 from pathlib import Path
+from uuid import UUID
+from warnings import catch_warnings, simplefilter
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import BACKEND_DIR, Settings
 from app.database import create_database_engine
+from app.duplicates import pilot_duplicate_review
+from app.errors import ApiError
 from app.imports import ImportResults, import_rows
+from app.institution_auth import authenticate_institution
+from app.supports import support_for_institution
 from app.unit_of_work import UnitOfWork
 
 FIXTURES_DIR = BACKEND_DIR / "fixtures"
@@ -90,6 +98,44 @@ def seed_city(city: str, settings: Settings) -> tuple[list[str], bool]:
         engine.dispose()
 
 
+def resolve_alert(settings: Settings, support_id: UUID, alert_id: UUID, reason: str) -> int:
+    if not reason.strip():
+        print("Indica un motivo de resolución.", file=sys.stderr)
+        return 2
+
+    try:
+        with catch_warnings():
+            simplefilter("error", GetPassWarning)
+            token = getpass("Token institucional: ")
+        actor = authenticate_institution(settings, token)
+    except (EOFError, GetPassWarning, KeyboardInterrupt):
+        print("La credencial requiere una terminal interactiva.", file=sys.stderr)
+        return 2
+    except ApiError as exc:
+        print(exc.code, file=sys.stderr)
+        return 1
+
+    engine = create_database_engine(settings)
+    try:
+        with UnitOfWork(engine).write() as connection:
+            support = support_for_institution(connection, str(support_id), actor.organization_id)
+            if not pilot_duplicate_review(settings).resolve(
+                connection, support["id"], str(alert_id), actor.actor_id, reason
+            ):
+                raise ApiError(404, "not_found")
+    except ApiError as exc:
+        print(exc.code, file=sys.stderr)
+        return 1
+    except SQLAlchemyError:
+        print("unavailable", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+
+    print("Alerta resuelta.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None, settings: Settings | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -99,6 +145,12 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
     seed.add_argument("--city", required=True, choices=sorted(CITIES), help="Código DIVIPOLA")
     analytics = groups.add_parser("analytics")
     analytics.add_argument("command", choices=["refresh"])
+    duplicates = groups.add_parser("duplicates", help="Revisión institucional de alertas")
+    duplicate_commands = duplicates.add_subparsers(dest="command", required=True)
+    resolve = duplicate_commands.add_parser("resolve", help="Resolver una alerta pendiente")
+    resolve.add_argument("--support-id", type=UUID, required=True)
+    resolve.add_argument("--alert-id", type=UUID, required=True)
+    resolve.add_argument("--reason", required=True)
     arguments = parser.parse_args(argv)
     if arguments.group == "analytics":
         from app.analytics_cli import refresh
@@ -106,6 +158,8 @@ def main(argv: Sequence[str] | None = None, settings: Settings | None = None) ->
         return refresh(settings)
 
     configuration = settings or Settings()
+    if arguments.group == "duplicates":
+        return resolve_alert(configuration, arguments.support_id, arguments.alert_id, arguments.reason)
     if configuration.identity_key is None:
         print("Configura TRANSPARENTES_IDENTITY_KEY antes de cargar los fixtures.", file=sys.stderr)
         return 2

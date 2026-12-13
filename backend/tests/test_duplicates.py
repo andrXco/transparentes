@@ -5,15 +5,17 @@ from sqlite3 import connect
 import pytest
 from fastapi.testclient import TestClient
 
+from app.cli import main
 from app.duplicates import DuplicatePolicy, DuplicateReview, SupportOccurrence
 from app.main import create_app
 from app.unit_of_work import UnitOfWork
+from conftest import MUNICIPAL_TOKEN, PRIVATE_TOKEN
 from test_supports import EXAMPLE, MUNICIPAL, OCCURRED_AT, PRIVATE
 
 
 @pytest.fixture
 def policy():
-    # D1 is pending. These values only reproduce the provisional fixture rule.
+    # An injected policy can limit matching to different organizations.
     return DuplicatePolicy(
         window=timedelta(days=30),
         same_help=lambda target, candidate: (
@@ -132,3 +134,68 @@ def test_failed_delivery_rolls_back_review_and_event_writes(pilot, policy):
         assert connection.execute(
             "SELECT status FROM support WHERE id = ?", (support_id,)
         ).fetchone() == ("approved",)
+
+
+def test_default_review_matches_across_organizations(pilot):
+    with TestClient(create_app(pilot)) as client:
+        support_id = create_cases(client, pilot)
+        assert client.post(
+            f"/v1/supports/{support_id}/duplicate-check", headers=MUNICIPAL
+        ).json()["status"] == "review_required"
+
+
+@pytest.mark.parametrize(("window", "expected"), [(30, "review_required"), (29, "clear")])
+def test_default_review_compares_same_organization_across_municipalities(pilot, window, expected):
+    with connect(pilot.sqlite_path) as connection:
+        connection.execute("INSERT INTO municipality VALUES ('99999', 'Municipio ficticio')")
+
+    settings = pilot.model_copy(update={"duplicate_window_days": window})
+    with TestClient(create_app(settings)) as client:
+        target = client.post("/v1/supports", json=EXAMPLE, headers=MUNICIPAL)
+        candidate = client.post("/v1/supports", headers=MUNICIPAL, json={
+            **EXAMPLE,
+            "municipality": "99999",
+            "occurred_at": (datetime.fromisoformat(OCCURRED_AT) - timedelta(days=30)).isoformat(),
+            "source": {**EXAMPLE["source"], "external_id": "other-municipality"},
+        })
+        assert target.status_code == candidate.status_code == 201
+        assert client.post(
+            f"/v1/supports/{target.json()['id']}/duplicate-check", headers=MUNICIPAL
+        ).json()["status"] == expected
+
+
+def test_cli_resolution_requires_owning_institution_and_preserves_audit(pilot, monkeypatch, capsys):
+    with TestClient(create_app(pilot)) as client:
+        support_id = create_cases(client, pilot)
+        approve(client, support_id)
+        assert post_event(client, support_id, "delivered", amount_cop=100).status_code == 409
+        route = f"/v1/supports/{support_id}/duplicate-check"
+        alert, = client.post(route, headers=MUNICIPAL).json()["alerts"]
+        arguments = [
+            "duplicates", "resolve", "--support-id", support_id,
+            "--alert-id", alert["alert_id"], "--reason", "  Revisión institucional  ",
+        ]
+
+        monkeypatch.setattr("app.cli.getpass", lambda _: "invalid")
+        assert main(arguments, pilot) == 1
+        assert capsys.readouterr().err == "unauthenticated\n"
+        monkeypatch.setattr("app.cli.getpass", lambda _: PRIVATE_TOKEN)
+        assert main(arguments, pilot) == 1
+        assert capsys.readouterr().err == "not_found\n"
+        assert client.post(route, headers=MUNICIPAL).json()["alerts"] == [alert]
+
+        monkeypatch.setattr("app.cli.getpass", lambda _: MUNICIPAL_TOKEN)
+        assert main(arguments, pilot) == 0
+        assert main([*arguments[:-1], "Sobrescritura"], pilot) == 1
+        assert capsys.readouterr().err == "not_found\n"
+        assert client.post(route, headers=MUNICIPAL).json() == {
+            "status": "clear", "alerts": [{**alert, "status": "resolved"}],
+        }
+        assert post_event(client, support_id, "delivered", amount_cop=100).status_code == 201
+
+    with connect(pilot.sqlite_path) as connection:
+        reason, actor, resolved_at = connection.execute(
+            "SELECT resolution, resolved_by, resolved_at FROM duplicate_alert"
+        ).fetchone()
+        assert (reason, actor) == ("Revisión institucional", "test-agent")
+        assert datetime.fromisoformat(resolved_at)
