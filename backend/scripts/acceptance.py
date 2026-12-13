@@ -17,8 +17,8 @@ def main() -> int:
     if result.returncode == 0:
         print("Implemented API acceptance checks passed.")
         print(
-            "Import, duplicate review, and public-summary checks remain pending "
-            "their implementation issues (#6, #7, and #9)."
+            "See docs/entrega/ACEPTACION.md for separate import and duplicate "
+            "checks and pending public-summary coverage (#9)."
         )
     return result.returncode
 
