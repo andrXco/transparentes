@@ -3,13 +3,13 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.database import create_database_engine
+from app.errors import ApiError, error_responses, install_error_handlers
 
 
 class Health(BaseModel):
@@ -29,13 +29,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = FastAPI(title="Transparentes", version="0.1.0", lifespan=lifespan)
 
-    @api.get("/health", operation_id="getHealth", response_model=Health)
-    def health(request: Request) -> Health | JSONResponse:
+    install_error_handlers(api)
+
+    @api.get("/health", operation_id="getHealth", responses=error_responses(503))
+    def health(request: Request) -> Health:
         try:
             with request.app.state.engine.connect() as connection:
                 connection.execute(text("SELECT 1"))
-        except SQLAlchemyError:
-            return JSONResponse(status_code=503, content={"error": {"code": "unavailable"}})
+        except SQLAlchemyError as exc:
+            raise ApiError(503, "unavailable") from exc
         return Health(status="ok")
 
     return api

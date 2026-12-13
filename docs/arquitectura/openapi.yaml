@@ -1,0 +1,481 @@
+openapi: 3.1.0
+info:
+  title: Transparentes
+  version: 0.1.0
+  description: Contrato del piloto local con datos ficticios.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Comprobar disponibilidad del servicio
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            application/json:
+              schema: {type: object, required: [status], properties: {status: {const: ok}}}
+              example: {status: ok}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/merchants:
+    post:
+      operationId: registerMerchant
+      summary: Registrar una identidad ficticia y emitir su credencial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Identity'}
+            example: {country: CO, document_type: CC, document_number: DEMO-PEREIRA-01}
+      responses:
+        '201':
+          description: Registro creado. Guardar la credencial, que se emite una sola vez.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [merchant_id, access_token]
+                properties:
+                  merchant_id: {$ref: '#/components/schemas/UUID'}
+                  access_token: {type: string, minLength: 43}
+              example: {merchant_id: '1d54a15f-6645-456d-bd78-e7ad89ecbc89', access_token: 'ejemplo-sintetico-no-valido-0123456789012345'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/imports:
+    post:
+      operationId: importSupports
+      summary: Importar un lote institucional con resultado por fila
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows]
+              properties:
+                rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: {$ref: '#/components/schemas/ImportRow'}
+            example:
+              rows:
+                - identity: {country: CO, document_type: CC, document_number: DEMO-PEREIRA-01}
+                  program_id: reactivacion-pereira
+                  municipality: '66001'
+                  support_type: bono
+                  source: {organization_id: alcaldia-pereira, system: piloto-municipal, external_id: fila-001}
+                  occurred_at: '2026-12-12T09:30:00-05:00'
+      responses:
+        '200':
+          description: Resultados en el orden del lote. Las filas válidas se procesan en transacciones independientes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows]
+                properties:
+                  rows:
+                    type: array
+                    items: {$ref: '#/components/schemas/ImportResult'}
+              example:
+                rows:
+                  - {row: 1, status: created, support_id: '28739f79-9c69-4ac1-b4b9-56b5609ec002'}
+                  - {row: 2, status: rejected, error_code: invalid_request}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports:
+    post:
+      operationId: createSupport
+      summary: Abrir un apoyo y registrar su procedencia
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/SupportInput'}
+                - type: object
+                  required: [merchant_id]
+                  properties:
+                    merchant_id: {$ref: '#/components/schemas/UUID'}
+            example:
+              merchant_id: '1d54a15f-6645-456d-bd78-e7ad89ecbc89'
+              program_id: reactivacion-pereira
+              municipality: '66001'
+              support_type: bono
+              source: {organization_id: alcaldia-pereira, system: piloto-municipal, external_id: fila-001}
+              occurred_at: '2026-12-12T09:30:00-05:00'
+      responses:
+        '201':
+          description: Apoyo registrado y evento inicial guardado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Support'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports/{id}/events:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+    post:
+      operationId: appendSupportEvent
+      summary: Agregar un evento institucional al historial
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EventInput'}
+            example: {type: delivered, occurred_at: '2026-12-12T15:00:00Z', amount_cop: 125000}
+      responses:
+        '201': {$ref: '#/components/responses/EventCreated'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/supports/{id}/duplicate-check:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+    post:
+      operationId: checkSupportDuplicates
+      summary: Comprobar posible duplicidad con información mínima
+      security: [{InstitutionBearer: []}]
+      responses:
+        '200':
+          description: Resultado de la comprobación para el caso autorizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, alerts]
+                properties:
+                  status: {enum: [clear, review_required]}
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      required: [alert_id, reason_code, status]
+                      properties:
+                        alert_id: {$ref: '#/components/schemas/UUID'}
+                        reason_code: {type: string}
+                        status: {enum: [pending, resolved]}
+              example: {status: clear, alerts: []}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/me/supports/{case_id}:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    get:
+      operationId: getOwnSupport
+      summary: Consultar el estado y el historial visible de un caso propio
+      security: [{MerchantBearer: []}]
+      responses:
+        '200':
+          description: Estado de un apoyo y eventos visibles por su titular
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnSupport'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/me/supports/{case_id}/confirmation:
+    parameters:
+      - {$ref: '#/components/parameters/CaseId'}
+    post:
+      operationId: confirmOwnSupport
+      summary: Confirmar recepción como titular del apoyo
+      description: Repetir la operación confirma el mismo evento.
+      security: [{MerchantBearer: []}]
+      responses:
+        '200':
+          description: Confirmación registrada o recuperada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VisibleEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/reports:
+    post:
+      operationId: submitReport
+      summary: Recibir un reporte ciudadano y devolver acuse
+      description: Operación opcional para la demo. El contenido queda bajo acceso restringido.
+      x-demo-optional: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, description]
+              properties:
+                category: {type: string, minLength: 1, maxLength: 40}
+                description: {type: string, minLength: 1, maxLength: 1000}
+            example: {category: seguimiento, description: 'Solicito información sobre la jornada de prueba.'}
+      responses:
+        '201':
+          description: Acuse del reporte
+          content:
+            application/json:
+              schema: {type: object, required: [receipt_id], properties: {receipt_id: {$ref: '#/components/schemas/UUID'}}}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /v1/public/summary:
+    get:
+      operationId: getPublicSummary
+      summary: Consultar entregas agregadas y su fecha de corte
+      parameters:
+        - {$ref: '#/components/parameters/Municipality'}
+        - {$ref: '#/components/parameters/Period'}
+        - {name: support_type, in: query, schema: {type: string, maxLength: 40}}
+      responses:
+        '200':
+          description: Agregados que pasan la política de supresión
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cutoff_at, simulated, source, cells]
+                properties:
+                  cutoff_at: {$ref: '#/components/schemas/Timestamp'}
+                  simulated: {type: boolean}
+                  source: {type: string}
+                  cells:
+                    type: array
+                    items: {$ref: '#/components/schemas/SummaryCell'}
+              example:
+                cutoff_at: '2026-12-12T19:00:00Z'
+                simulated: true
+                source: Piloto Pereira
+                cells: [{municipality: '66001', period: '2026-12', support_type: bono, count: 5, amount_cop: 625000}]
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/public/territories:
+    get:
+      operationId: getPublicTerritories
+      summary: Consultar indicadores públicos del contexto territorial
+      parameters:
+        - {$ref: '#/components/parameters/Municipality'}
+        - {$ref: '#/components/parameters/Period'}
+      responses:
+        '200':
+          description: Indicadores y metadatos de sus snapshots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indicators]
+                properties:
+                  indicators:
+                    type: array
+                    items: {$ref: '#/components/schemas/TerritoryIndicator'}
+              example:
+                indicators:
+                  - {geography_code: '66001', geography_level: municipality, provider: fixture, dataset: ejemplo, indicator: establecimientos, period: '2026-12', unit: conteo, value: 42, fetched_at: '2026-12-12T19:00:00Z', simulated: true}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    InstitutionBearer:
+      type: http
+      scheme: bearer
+      description: Credencial de la entidad. El servidor resuelve el actor y la organización.
+    MerchantBearer:
+      type: http
+      scheme: bearer
+      description: Credencial de registro del titular, adicional al código del caso.
+  parameters:
+    SupportId: {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    CaseId: {name: case_id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    Municipality: {name: municipality, in: query, schema: {$ref: '#/components/schemas/Municipality'}}
+    Period: {name: period, in: query, schema: {$ref: '#/components/schemas/Period'}}
+  responses:
+    EventCreated:
+      description: Evento guardado
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/InstitutionEvent'}
+    Unauthenticated:
+      description: Credencial ausente, incorrecta o de otro rol
+      headers:
+        WWW-Authenticate: {schema: {type: string}, example: Bearer}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: unauthenticated}}
+    Forbidden:
+      description: La entidad autenticada carece de permiso para la acción
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: forbidden}}
+    NotFound:
+      description: Recurso inexistente o fuera del ámbito autorizado
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: not_found}}
+    Conflict:
+      description: Conflicto de identidad, origen, transición o revisión de duplicidad
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            transition: {value: {error: {code: invalid_transition}}}
+            duplicate: {value: {error: {code: duplicate_review_required}}}
+            origin: {value: {error: {code: origin_conflict}}}
+            registration: {value: {error: {code: already_registered}}}
+    Invalid:
+      description: Entrada inválida
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: invalid_request}}
+    Unavailable:
+      description: Servicio requerido temporalmente indisponible
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: {code: unavailable}}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code]
+          properties:
+            code: {enum: [unauthenticated, forbidden, not_found, invalid_request, invalid_transition, duplicate_review_required, origin_conflict, already_registered, unavailable]}
+    UUID: {type: string, format: uuid}
+    Municipality: {type: string, pattern: '^[0-9]{5}$', examples: ['66001']}
+    Period: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+    Timestamp: {type: string, format: date-time, description: Fecha RFC 3339 con zona horaria}
+    AmountCOP: {type: integer, minimum: 0, maximum: 9007199254740991, description: Peso colombiano entero}
+    Identifier: {type: string, minLength: 1, maxLength: 64}
+    Identity:
+      type: object
+      required: [country, document_type, document_number]
+      properties:
+        country: {type: string, pattern: '^[A-Z]{2}$', examples: [CO]}
+        document_type: {type: string, pattern: '^[A-Z0-9]{1,12}$', examples: [CC]}
+        document_number: {type: string, pattern: '^DEMO-[A-Z0-9-]{1,59}$'}
+    Source:
+      type: object
+      required: [organization_id, system, external_id]
+      properties:
+        organization_id: {$ref: '#/components/schemas/Identifier'}
+        system: {$ref: '#/components/schemas/Identifier'}
+        external_id: {$ref: '#/components/schemas/Identifier'}
+    ImportRow:
+      description: Registro esperado por fila. El servidor valida por separado los objetos recibidos.
+      allOf:
+        - {$ref: '#/components/schemas/SupportInput'}
+        - type: object
+          required: [identity]
+          properties:
+            identity: {$ref: '#/components/schemas/Identity'}
+    ImportResult:
+      type: object
+      required: [row, status]
+      properties:
+        row: {type: integer, minimum: 1}
+        status: {enum: [created, unchanged, rejected, retryable]}
+        support_id: {$ref: '#/components/schemas/UUID'}
+        error_code: {type: string}
+    SupportInput:
+      type: object
+      required: [program_id, municipality, support_type, source, occurred_at]
+      properties:
+        program_id: {$ref: '#/components/schemas/Identifier'}
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        support_type: {type: string, minLength: 1, maxLength: 40}
+        source: {$ref: '#/components/schemas/Source'}
+        occurred_at: {$ref: '#/components/schemas/Timestamp'}
+    Support:
+      type: object
+      required: [id, case_id, program_id, municipality, support_type, status]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        case_id: {$ref: '#/components/schemas/UUID'}
+        program_id: {$ref: '#/components/schemas/Identifier'}
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        support_type: {type: string}
+        status: {enum: [registered, under_review, approved, delivered, rejected]}
+    EventInput:
+      type: object
+      required: [type, occurred_at]
+      properties:
+        type: {enum: [review_started, approved, rejected, delivered, corrected, recovery_reported]}
+        occurred_at: {$ref: '#/components/schemas/Timestamp'}
+        amount_cop: {$ref: '#/components/schemas/AmountCOP'}
+        corrects_event_id: {$ref: '#/components/schemas/UUID'}
+        reason: {type: string, minLength: 1, maxLength: 300}
+        recovery_result: {enum: [reactivated, not_reactivated, unknown]}
+    VisibleEvent:
+      type: object
+      required: [type, occurred_at, recorded_at]
+      properties:
+        type: {enum: [registered, review_started, approved, rejected, delivered, corrected, recovery_reported, merchant_confirmed]}
+        occurred_at: {$ref: '#/components/schemas/Timestamp'}
+        recorded_at: {$ref: '#/components/schemas/Timestamp'}
+        amount_cop: {$ref: '#/components/schemas/AmountCOP'}
+        recovery_result: {enum: [reactivated, not_reactivated, unknown]}
+    InstitutionEvent:
+      allOf:
+        - {$ref: '#/components/schemas/VisibleEvent'}
+        - type: object
+          required: [id, sequence, actor_id, municipality, source]
+          properties:
+            id: {$ref: '#/components/schemas/UUID'}
+            sequence: {type: integer, minimum: 1}
+            actor_id: {$ref: '#/components/schemas/Identifier'}
+            municipality: {$ref: '#/components/schemas/Municipality'}
+            source: {$ref: '#/components/schemas/Source'}
+            corrects_event_id: {$ref: '#/components/schemas/UUID'}
+            reason: {type: string}
+    OwnSupport:
+      type: object
+      required: [case_id, municipality, support_type, status, events]
+      properties:
+        case_id: {$ref: '#/components/schemas/UUID'}
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        support_type: {type: string}
+        status: {enum: [registered, under_review, approved, delivered, rejected]}
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/VisibleEvent'}
+    SummaryCell:
+      type: object
+      required: [municipality, period, support_type, count, amount_cop]
+      properties:
+        municipality: {$ref: '#/components/schemas/Municipality'}
+        period: {$ref: '#/components/schemas/Period'}
+        support_type: {type: string}
+        count: {type: integer, minimum: 0}
+        amount_cop: {$ref: '#/components/schemas/AmountCOP'}
+    TerritoryIndicator:
+      type: object
+      required: [geography_code, geography_level, provider, dataset, indicator, period, unit, value, fetched_at, simulated]
+      properties:
+        geography_code: {type: string}
+        geography_level: {enum: [municipality, department, country]}
+        provider: {type: string}
+        dataset: {type: string}
+        indicator: {type: string}
+        period: {$ref: '#/components/schemas/Period'}
+        unit: {type: string}
+        value: {type: number}
+        fetched_at: {$ref: '#/components/schemas/Timestamp'}
+        simulated: {type: boolean}
