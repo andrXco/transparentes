@@ -11,7 +11,7 @@
 | Registros municipales, Gobierno nacional y sector privado | Referencias de origen institucional. El reto menciona el formulario, tablero y fondo de Cali y las rutas municipales de Pereira y Manizales. | El evento carece de integraciones institucionales habilitadas. [Reto oficial](https://hack.usecroma.com/retos/apoyos-que-se-pueden-seguir/md) |
 | Datos.gov.co / Socrata | Datos abiertos en CSV o JSON para contexto y cruce territorial compatible. | Dataset, endpoint y campos por verificar. [Portal de Datos Abiertos](https://www.datos.gov.co/) |
 | DANE / Croma | Contexto estadístico público; GEIH, EMICRON, IPM o censo son candidatos según cobertura y pertinencia. | Indicador, geografía, periodo y consulta por verificar. [DANE](https://www.dane.gov.co/) · [Croma Colombia](https://usecroma.com/es/co) |
-| Firebase | Base de datos operativa de los apoyos de Pereira. | Primera fase con registros ficticios. El servicio específico y el modelo están por definir. [Fase inicial](../entrega/LOCAL.md) |
+| SQLite local | Registro operativo relacional de los apoyos del piloto. | Las migraciones preparan la base de Pereira. El importador incorporará los registros ficticios. [Arranque local](../entrega/LOCAL.md) |
 | DuckDB / MotherDuck | Proyecciones agregadas para consultas estadísticas. | Herramientas consideradas en el diseño previo. La implementación del tablero queda para una fase posterior. |
 
 ## Contratos mínimos de procedencia

@@ -22,4 +22,4 @@ El beneficiario directo es el comerciante informal afectado, como vendedores amb
 
 El reto abarca Manizales, Pereira y Cali. Los [requisitos de producto](producto/REQUISITOS.md) recogen el recorrido, las prioridades propuestas y las preguntas sobre el canal, el cruce de las fuentes y la verificación de la entrega y del resultado. Las entidades conservan la responsabilidad de definir elegibilidad, prioridades, montos y pagos.
 
-La primera fase implementa la base de datos de Pereira en Firebase. El resto del flujo se desarrolla por fases y la integración de WhatsApp cierra el plan. [Fase inicial de Pereira](entrega/LOCAL.md) · [Plan por fases](entrega/MVP.md)
+La primera fase prepara el entorno común en Docker y el registro operativo de Pereira en una base relacional SQLite. El resto del flujo se desarrolla por fases y la integración de WhatsApp cierra el plan. [Fase inicial de Pereira](entrega/LOCAL.md) · [Plan por fases](entrega/MVP.md)

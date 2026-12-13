@@ -1,0 +1,17 @@
+**
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!app/
+!app/**
+!migrations/
+!migrations/**
+!fixtures/
+!fixtures/**
+
+**/__pycache__
+**/*.py[cod]
+**/.env*
+**/*.sqlite*
+**/*.db
+**/*.db-*

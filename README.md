@@ -6,9 +6,9 @@ El proyecto responde a **«Apoyos que se pueden seguir»**, del track Transparen
 
 ## Punto de partida
 
-La implementación comienza con la base de datos de Pereira en Firebase. La demo del reto debe cubrir las tres ciudades. La integración de WhatsApp queda para la última fase. [Requisitos de producto](docs/producto/REQUISITOS.md) · [Plan por fases](docs/entrega/MVP.md)
+El entorno común del equipo arranca con Docker Compose y una base relacional SQLite para el piloto local de Pereira. La demo del reto debe cubrir las tres ciudades. La plataforma de despliegue se definirá después de validar la demo y WhatsApp queda para la última fase. [Requisitos de producto](docs/producto/REQUISITOS.md) · [Plan por fases](docs/entrega/MVP.md)
 
-[Recorrido de un apoyo en PlantUML](docs/mapas/recorrido-apoyo.puml) · [Fase inicial de Pereira](docs/entrega/LOCAL.md)
+[Recorrido de un apoyo en PlantUML](docs/mapas/recorrido-apoyo.puml) · [Arranque con Docker Compose](docs/entrega/LOCAL.md#arrancar-con-docker-compose)
 
 ## Documentación
 
@@ -18,7 +18,7 @@ La implementación comienza con la base de datos de Pereira en Firebase. La demo
 | Ver las prioridades y los criterios de aceptación | [Requisitos y evaluación del reto](docs/producto/REQUISITOS.md) |
 | Consultar los antecedentes del diseño técnico | [Arquitectura previa](docs/arquitectura/README.md) y [API propuesta](docs/arquitectura/API.md) |
 | Ver las entidades, sus relaciones y las fuentes | [Modelo de datos](docs/datos/MODELO.md) y [catálogo de fuentes](docs/datos/FUENTES.md) |
-| Revisar la primera fase, las verificaciones y la demo | [Fase inicial de Pereira](docs/entrega/LOCAL.md) e [implementación y demo](docs/entrega/MVP.md) |
+| Revisar la primera fase, las verificaciones y la demo | [Arranque con Docker Compose](docs/entrega/LOCAL.md#arrancar-con-docker-compose) e [implementación y demo](docs/entrega/MVP.md) |
 | Consultar y renderizar las fuentes PlantUML | [Mapas y diagramas](docs/mapas/README.md) |
 
 El [índice de documentación](docs/README.md) indica dónde actualizar cada tema cuando cambie el diseño.
