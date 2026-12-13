@@ -23,7 +23,7 @@ Cada carpeta contiene el catálogo, las dos fuentes, el plan de entregas y los C
 
 ## Casos para la demo
 
-- Cali entrega `MUN-CAL-0001`. Al cargar Manizales, el bono `MUN-MAN-0001` de la misma identidad ficticia queda registrado con una alerta D1 pendiente y sin entrega. Las solicitudes están separadas por cuatro días. En la repetición de Cali, la revisión puede registrar también la alerta en sentido inverso, sin agregar eventos de apoyo ni cambiar la primera entrega.
+- Cali entrega `MUN-CAL-0001`. Al cargar Manizales, el bono `MUN-MAN-0001` de la misma identidad ficticia queda registrado sin entrega. Las solicitudes están separadas por cuatro días. La detección registra ambas alertas D1 en la misma transacción y cada entidad resuelve la suya. Tras la primera pasada hay seis alertas. Repetir la carga conserva esas alertas y los eventos de apoyo.
 - La capacitación `FON-CAL-0001` pertenece a la misma identidad, se entrega y no genera una alerta D1.
 - En Pereira, la corrección del bono se refleja en su monto efectivo y conserva una sola entrega.
 
