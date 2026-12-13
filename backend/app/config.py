@@ -16,6 +16,9 @@ class InstitutionalCredential(BaseModel):
     token: Annotated[SecretStr, Field(min_length=32, max_length=256)]
 
 
+SUPPRESSION_THRESHOLD = 5  # D6 proposal
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="TRANSPARENTES_",
@@ -28,6 +31,7 @@ class Settings(BaseSettings):
     institution_credentials: list[InstitutionalCredential] = Field(default_factory=list)
     identity_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     identity_key_version: Annotated[int, Field(ge=1)] = 1
+    suppression_threshold: int = Field(default=SUPPRESSION_THRESHOLD, ge=1)
     territory_source: Literal["snapshot", "http"] = "snapshot"
     territory_snapshot_path: Path = Path("snapshots/territorios/indicadores.csv")
     croma_api_key: Annotated[SecretStr, Field(min_length=16)] | None = None
