@@ -134,8 +134,12 @@ def test_three_city_demo_reconciles_deliveries_and_public_cells(settings, capsys
             FROM duplicate_alert AS a
             JOIN source_record AS target ON target.support_id = a.support_id
             JOIN source_record AS candidate ON candidate.support_id = a.candidate_id
-            WHERE target.external_id = 'MUN-MAN-0001'
-        """).fetchall() == [("MUN-MAN-0001", "MUN-CAL-0001", "possible_duplicate", None)]
+            WHERE target.external_id IN ('MUN-CAL-0001', 'MUN-MAN-0001')
+            ORDER BY target.external_id
+        """).fetchall() == [
+            ("MUN-CAL-0001", "MUN-MAN-0001", "possible_duplicate", None),
+            ("MUN-MAN-0001", "MUN-CAL-0001", "possible_duplicate", None),
+        ]
         assert db.execute("""
             SELECT sr.external_id, s.status, COUNT(a.id)
             FROM source_record AS sr
@@ -153,9 +157,15 @@ def test_three_city_demo_reconciles_deliveries_and_public_cells(settings, capsys
             WHERE e.type = 'delivered' GROUP BY s.municipality ORDER BY s.municipality
         """).fetchall() == [("17001", 7), ("66001", 13), ("76001", 7)]
         events_before = db.execute("SELECT * FROM support_event ORDER BY id").fetchall()
+        alerts_before = db.execute("SELECT * FROM duplicate_alert ORDER BY id").fetchall()
+        assert len(alerts_before) == 6
 
-    for city, _ in cities:
-        seed(city, "repeat_import")
+    for _ in range(2):
+        for city, _ in cities:
+            seed(city, "repeat_import")
+        with connect(settings.sqlite_path) as db:
+            assert db.execute("SELECT * FROM duplicate_alert ORDER BY id").fetchall() == alerts_before
+            assert db.execute("SELECT * FROM support_event ORDER BY id").fetchall() == events_before
 
     assert cli.main(["analytics", "refresh"], settings) == 0
     with connect(settings.sqlite_path) as db:
