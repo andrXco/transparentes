@@ -1,18 +1,48 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.config import InstitutionalCredential
 from app.duplicates import DuplicateCheck, DuplicateReview
 from app.errors import ApiError, error_responses
 from app.institution_auth import institution_actor
-from app.support_models import EventInput, InstitutionEvent, Support, SupportInput
+from app.support_models import (
+    EventInput, InstitutionEvent, Municipality, Status, Support, SupportDetail, SupportInput, SupportPage,
+)
+from app.support_reads import list_supports, read_support
 from app.supports import append_event, create_support, support_for_institution
 from app.unit_of_work import UnitOfWork
 
 router = APIRouter(prefix="/v1/supports")
 Actor = Annotated[InstitutionalCredential, Depends(institution_actor)]
+
+
+@router.get("", operation_id="listSupports", responses=error_responses(401, 422))
+def list_institutional_supports(
+    actor: Actor,
+    request: Request,
+    municipality: Municipality | None = None,
+    status: Status | None = None,
+    has_open_alert: bool | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0, le=9_007_199_254_740_991)] = 0,
+) -> SupportPage:
+    with UnitOfWork(request.app.state.engine).read() as connection:
+        return list_supports(
+            connection, actor.organization_id, municipality, status, has_open_alert, limit, offset,
+        )
+
+
+@router.get(
+    "/{id}",
+    operation_id="getSupport",
+    response_model_exclude_none=True,
+    responses=error_responses(401, 404, 422),
+)
+def get_institutional_support(id: UUID, actor: Actor, request: Request) -> SupportDetail:
+    with UnitOfWork(request.app.state.engine).read() as connection:
+        return read_support(connection, actor.organization_id, str(id))
 
 
 @router.post(

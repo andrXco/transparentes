@@ -78,3 +78,18 @@ FastAPI sirve el bundle de React compilado en `frontend/dist` (en la imagen, `TR
 Todas las respuestas incluyen `Content-Security-Policy` estricta (`default-src 'self'`, scripts y estilos solo del mismo origen, sin `unsafe-inline` ni `unsafe-eval`, `connect-src 'self'` y `frame-ancestors 'none'`), además de `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y `X-Frame-Options: DENY`. `/docs` y `/redoc` no reciben la CSP, porque Swagger UI y ReDoc cargan sus recursos desde un CDN. Las fuentes del frontend se empaquetan en el bundle.
 
 El cliente de `frontend/src/api/` usa tipos generados desde `openapi.yaml` (`pnpm gen:api`); la CI falla si quedan desactualizados. Guarda la credencial institucional y la del titular en `sessionStorage` y las borra al cerrar sesión. No contiene reglas de negocio.
+
+## Lectura institucional de apoyos
+
+`GET /v1/supports` requiere una credencial institucional y lista los apoyos de
+su organización. Admite los filtros combinables `municipality`, `status` y
+`has_open_alert`. Usa `limit` (25 por defecto, máximo 100) y `offset` (0 por
+defecto). La respuesta contiene `items` y `next_offset`, que es `null` en la
+última página. El orden es por fecha de registro descendente y por ID en caso de
+empate. `GET /v1/supports?limit=1` permite validar la credencial (401 si es inválida).
+
+`GET /v1/supports/{id}` devuelve el mismo resumen, los eventos en orden de
+registro y las alertas direccionales del apoyo. Una alerta pendiente suma a
+`open_alerts`. La contraparte se describe por municipio y programa. Las fechas
+`registered_at` y `updated_at` corresponden al primer y último evento registrados.
+Para IDs inexistentes o de otra organización, la respuesta es 404.
