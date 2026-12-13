@@ -2,7 +2,8 @@
 
 La imagen integra FastAPI y el bundle de Vite en el mismo origen. Las PR ejecutan
 `Backend CI / validate`, `Frontend CI / build` (incluido `pnpm gen:api` sin
-diferencias) y el smoke de la imagen. El smoke arranca con SQLite vacío, verifica
+diferencias) y el smoke de la imagen. El smoke arranca con SQLite vacío e
+inicializa la proyección pública mediante `analytics refresh`. Verifica
 `/health`, el HTML y un asset de `/` con CSP y el JSON de `/v1/public/summary`.
 
 ## GHCR y GitHub Releases
@@ -55,6 +56,7 @@ del operador antes de descargarlo. Usa primero staging.
 ```bash
 docker compose --env-file .env.staging -f compose.deploy.yaml pull
 docker compose --env-file .env.staging -f compose.deploy.yaml up -d --no-build --wait
+docker compose --env-file .env.staging -f compose.deploy.yaml exec -T api python -m app.cli analytics refresh
 bash scripts/smoke-container.sh http://127.0.0.1:8001
 ```
 
