@@ -349,6 +349,57 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /v1/supports/{id}/duplicate-alerts/{alert_id}/resolution:
+    parameters:
+      - {$ref: '#/components/parameters/SupportId'}
+      - name: alert_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/UUID'}
+    post:
+      operationId: resolveDuplicateAlert
+      summary: Resolver una alerta de posible duplicidad del caso autorizado (D1)
+      description: >-
+        Registra la decisión de la entidad titular con su motivo, quién resolvió y cuándo, igual que el
+        comando institucional. La alerta es auxiliar: no decide elegibilidad ni fraude. Una alerta ajena o
+        inexistente devuelve 404 y una alerta ya resuelta devuelve 409.
+      security: [{InstitutionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 500}
+            example: {reason: Apoyo compatible verificado con la entidad privada}
+      responses:
+        '200':
+          description: Estado de duplicidad del caso tras registrar la resolución
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, alerts]
+                properties:
+                  status: {enum: [clear, review_required]}
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      required: [alert_id, reason_code, status]
+                      properties:
+                        alert_id: {$ref: '#/components/schemas/UUID'}
+                        reason_code: {type: string}
+                        status: {enum: [pending, resolved]}
+              example: {status: clear, alerts: [{alert_id: 7d2f0c3e-5b8a-4e1f-9c6d-2a4b8e0f1c3d, reason_code: possible_duplicate, status: resolved}]}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /v1/me/supports/{case_id}:
     parameters:
       - {$ref: '#/components/parameters/CaseId'}
