@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from app.config import Settings
 from app.errors import ApiError
 from app.support_models import EventInput
 
@@ -69,7 +70,6 @@ class DuplicateReview:
                 SELECT s.id, s.program_id, s.support_type, p.organization_id, e.occurred_at
                 FROM support AS target
                 JOIN support AS s ON s.merchant_id = target.merchant_id
-                                 AND s.municipality = target.municipality
                 JOIN program AS p ON p.id = s.program_id
                 JOIN support_event AS e ON e.support_id = s.id AND e.sequence = 1
                 WHERE target.id = :support_id
@@ -122,3 +122,10 @@ class DuplicateReview:
             {"reason": reason, "actor_id": actor_id, "alert_id": alert_id, "support_id": support_id},
         )
         return updated.rowcount == 1
+
+
+def pilot_duplicate_review(settings: Settings) -> DuplicateReview:
+    return DuplicateReview(DuplicatePolicy(
+        window=timedelta(days=settings.duplicate_window_days),
+        same_help=lambda target, candidate: target.support_type == candidate.support_type,
+    ))

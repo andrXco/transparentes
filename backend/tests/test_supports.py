@@ -73,7 +73,7 @@ def test_transitions_preserve_provenance_and_correct_by_appending(pilot):
         ]
 
 
-def test_unit_of_work_rolls_back_and_missing_review_blocks_delivery(pilot):
+def test_unit_of_work_rolls_back_and_default_review_allows_delivery(pilot):
     with TestClient(create_app(pilot), raise_server_exceptions=False) as client:
         created = client.post("/v1/supports", json=EXAMPLE, headers=MUNICIPAL)
         assert created.status_code == 201, created.text
@@ -98,11 +98,10 @@ def test_unit_of_work_rolls_back_and_missing_review_blocks_delivery(pilot):
         response = client.post(route, json={
             "type": "delivered", "occurred_at": OCCURRED_AT, "amount_cop": 100,
         }, headers=MUNICIPAL)
-        assert response.status_code == 503
-        assert response.json() == {"error": {"code": "unavailable"}}
+        assert response.status_code == 201, response.text
 
     with connect(pilot.sqlite_path) as connection:
-        assert connection.execute("SELECT status FROM support").fetchall() == [("approved",)]
+        assert connection.execute("SELECT status FROM support").fetchall() == [("delivered",)]
         assert connection.execute(
             "SELECT COUNT(*) FROM support_event WHERE type = 'delivered'"
-        ).fetchone() == (0,)
+        ).fetchone() == (1,)

@@ -41,7 +41,7 @@ La prueba de contrato valida el documento y comprueba los métodos, identificado
 
 El backend local resuelve las credenciales institucionales mediante `TRANSPARENTES_INSTITUTION_CREDENTIALS`. Es una matriz JSON de objetos con `actor_id`, `organization_id` y `token`. Genera cada token fuera de Git. La organización de la credencial debe tener un programa en la base operativa.
 
-El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. La composición de FastAPI recibe la política de revisión mediante `create_app(delivery_review=...)`. La política usa la conexión SQLite de la misma unidad de trabajo. Al autorizar, la transacción conserva la revisión y la entrega. Al pedir revisión, puede conservar la alerta y la API devuelve `duplicate_review_required`. Hasta conectar #7, la declaración de entrega devuelve `unavailable`.
+El caso se abre en estado registrado y sus eventos institucionales usan la procedencia del alta. Para declarar la entrega, el caso debe estar aprobado. FastAPI activa la política D1 por defecto y permite inyectar otra mediante `create_app(delivery_review=...)`. La revisión y la entrega usan la misma unidad de trabajo de SQLite. Una alerta pendiente se conserva y la API devuelve `duplicate_review_required`. La entidad titular puede resolverla mediante el [comando institucional](../../backend/DUPLICATE_REVIEW.md).
 
 ## Credencial del comerciante
 
