@@ -1,0 +1,36 @@
+@startmindmap
+title Mapa conceptual · Apoyos que se pueden seguir
+skinparam shadowing false
+
+* ¿Cómo hacer trazable y verificable\nla entrega de apoyos de reactivación?
+** Capacidades que plantea el mapa
+*** Registro interoperable de Pereira, Cali y Manizales
+*** Tablero público agregado
+*** Registro, consulta de estado y reporte de irregularidades
+** Qué se debe poder seguir
+*** Tipo de apoyo, monto, fecha y municipio
+*** Estado, evidencia de entrega y resultado si se conoce
+*** Procedencia de cada registro
+** Restricciones
+*** Proteger la identidad en la vista pública
+*** Datos personales ficticios para la demo
+*** Gama baja, conectividad limitada y facilidad de uso
+
+left side
+
+** Población
+*** Comerciantes informales afectados
+*** Familias y ciudadanía como beneficiarios indirectos
+*** Enfoque diferencial
+**** Mujeres, jóvenes y comunidades étnicas
+**** Personas con discapacidad y población rural
+**** Personas con menor acceso a tecnología
+** Contexto
+*** Registros fragmentados por municipio y proveedor
+*** Dificultad para rastrear entregas y detectar duplicidades
+*** Barreras digitales e instrumentos orientados a negocios formales
+** Preguntas de trabajo
+*** ¿Cómo enlazamos una identidad entre fuentes?
+*** ¿Cómo verificamos la entrega y su resultado?
+*** ¿Qué canal funciona mejor para los comerciantes?
+@endmindmap

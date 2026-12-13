@@ -1,0 +1,116 @@
+@startuml
+title Entidad–relación · Registro operativo
+left to right direction
+hide circle
+skinparam shadowing false
+
+entity organization {
+  * id : UUID <<PK>>
+  --
+  nombre : text
+  tipo : text
+}
+
+entity municipality {
+  * divipola : text <<PK>>
+  --
+  nombre : text
+}
+
+entity program {
+  * id : UUID <<PK>>
+  --
+  * organization_id : UUID <<FK>>
+  nombre : text
+}
+
+entity merchant {
+  * id : UUID <<PK>>
+  --
+  * hmac_digest : blob
+  * key_version : int
+  UNIQUE (key_version, hmac_digest)
+}
+
+entity support {
+  * id : UUID <<PK>>
+  --
+  * merchant_id : UUID <<FK>>
+  * program_id : UUID <<FK>>
+  * municipality_divipola : text <<FK>>
+  codigo_caso : text
+  tipo : text
+  estado : text
+  resultado : text
+}
+
+entity source_record {
+  * id : UUID <<PK>>
+  --
+  * organization_id : UUID <<FK>>
+  * merchant_id : UUID <<FK>>
+  * municipality_divipola : text <<FK>>
+  support_id : UUID <<FK>>
+  * sistema : text
+  * id_externo : text
+  * ingresado_en : datetime
+  UNIQUE (organization_id, sistema, id_externo)
+}
+
+entity support_event {
+  * id : UUID <<PK>>
+  --
+  * support_id : UUID <<FK>>
+  * secuencia : int
+  * tipo : text
+  monto_cop : integer
+  * ocurrido_en : datetime
+  * registrado_en : datetime
+  * actor : text
+  * canal : text
+  source_record_id : UUID <<FK>>
+  corrige_evento_id : UUID <<FK>>
+  UNIQUE (support_id, secuencia)
+}
+
+entity duplicate_alert {
+  * id : UUID <<PK>>
+  --
+  * apoyo_evaluado_id : UUID <<FK>>
+  * apoyo_candidato_id : UUID <<FK>>
+  * regla : text
+  * motivo : text
+  * estado_revision : text
+  resolucion : text
+}
+
+entity citizen_report {
+  * id : UUID <<PK>>
+  --
+  support_id : UUID <<FK>>
+  * categoria : text
+  * descripcion : text
+  * estado : text
+  * registrado_en : datetime
+  * acuse : text
+}
+
+organization ||--o{ program : emite
+organization ||--o{ source_record : aporta
+municipality ||--o{ support : lugar del caso
+municipality ||--o{ source_record : origen
+program ||--o{ support : clasifica
+merchant ||--o{ support : titular
+merchant ||--o{ source_record : identidad
+support |o--o{ source_record : procedencia
+support ||--|{ support_event : historial
+source_record |o..o{ support_event : fuente
+support_event |o..o{ support_event : corrección
+support ||--o{ duplicate_alert : evaluado
+support ||--o{ duplicate_alert : candidato
+support |o--o{ citizen_report : vínculo opcional
+
+legend bottom
+  * Campo requerido. Los tipos son lógicos y orientan la primera migración.
+endlegend
+@enduml

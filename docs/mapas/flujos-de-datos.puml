@@ -1,0 +1,41 @@
+@startuml
+title Flujos de datos · Operación y transparencia
+left to right direction
+skinparam shadowing false
+
+rectangle "Operación · Datos sintéticos" {
+  file "CSV institucionales\ny formularios" as Envio
+  component "Ingestión\nValidación, HMAC y procedencia" as Ingesta
+  database "SQLite\nIdentidad, casos, eventos y alertas" as SQLite
+  component "Consulta privada\nEstado e historial autorizado" as Privada
+  Envio --> Ingesta
+  Ingesta --> SQLite
+  SQLite --> Privada
+}
+
+rectangle "Contexto territorial · Datos abiertos" {
+  cloud "Socrata y Croma\nDatos.gov.co y cifras DANE" as Abiertos
+  file "Snapshots versionados\nbackend/snapshots" as Fixtures
+  component "Normalización contextual\nProveedor, periodo y su tipo, unidad y nivel" as Normalizacion
+  artifact "Snapshots con procedencia" as Snapshots
+  Abiertos --> Normalizacion : al habilitar
+  Fixtures --> Normalizacion : piloto local
+  Normalizacion --> Snapshots
+}
+
+rectangle "Publicación · Proyecciones reconstruibles" {
+  component "Consolidación por lotes\nDIVIPOLA y periodos compatibles" as Lotes
+  database "DuckDB local" as DuckDB
+  database "MotherDuck opcional" as MotherDuck
+  component "Tablero público\nAgregados, supresión y fecha de corte" as Tablero
+  Lotes --> DuckDB : municipio, mes, tipo, monto\ny conteo sin identificadores
+  Lotes ..> MotherDuck : exportación agregada
+  database "Celdas y corte en SQLite" as Proyeccion
+  DuckDB --> Proyeccion : publicación atómica
+  Proyeccion --> Tablero : D6 · mínimos configurables\n5 entregas y 5 comerciantes distintos por defecto\nceldas fijas sin totales marginales
+  MotherDuck ..> Tablero : al habilitar
+}
+
+SQLite --> Lotes : entregas vigentes y conteo\nde comerciantes distintos por celda
+Snapshots --> Tablero : indicadores con su nivel y periodo de origen (D11), por separado
+@enduml
