@@ -25,4 +25,4 @@ El [índice de documentación](docs/README.md) indica dónde actualizar cada tem
 
 ## Colaboración
 
-Consulta las [instrucciones del repositorio](AGENTS.md) para verificar tu cuenta de GitHub CLI, aplicar Conventional Commits y coordinar las decisiones del equipo en las pull requests.
+Consulta las [instrucciones del repositorio](AGENTS.md) para verificar tu cuenta de GitHub CLI, aplicar Conventional Commits, actualizar GitHub Projects y coordinar el trabajo en las pull requests.
