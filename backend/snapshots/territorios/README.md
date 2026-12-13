@@ -140,3 +140,14 @@ Respuestas de ejemplo, recortadas a los campos usados. No contienen datos person
 ## Actualizar
 
 Los snapshots se usan sin conexión. Para renovarlos, repite las consultas anteriores, reemplaza `value`, `source_as_of` y `fetched_at`, y ejecuta las pruebas de `tests/test_territory_snapshots.py`. La actualización automática desde los proveedores no está configurada y requiere que el equipo la habilite.
+
+## Uso desde el backend
+
+Los puertos `TerritoryProvider` (DANE vía Croma) y `OpenDataProvider` (datos.gov.co) están en `app/application/ports.py`, y el caso de uso `territory_context` en `app/application/territory.py`. `build_providers` (`app/adapters/outbound/providers`) elige el adaptador según la configuración:
+
+| `TRANSPARENTES_TERRITORY_SOURCE` | Adaptador | Red | Credenciales |
+| --- | --- | --- | --- |
+| `snapshot` (predeterminado) | `SnapshotProvider` lee `TRANSPARENTES_TERRITORY_SNAPSHOT_PATH` | No | Ninguna |
+| `http` | `CromaTerritoryProvider` y `SocrataOpenDataProvider` | Sí, solo HTTPS, sin reintentos | `TRANSPARENTES_CROMA_API_KEY` (obligatoria), `TRANSPARENTES_SOCRATA_APP_TOKEN` (opcional) |
+
+Los adaptadores HTTP validan cada respuesta contra el contrato de la sección anterior y fallan con `ProviderError` si una respuesta no lo cumple, si el proveedor responde con un código distinto de 200 o si Croma pagina el resultado. Las credenciales solo viajan en encabezados y no aparecen en los mensajes de error ni en los registros. Las pruebas comprueban que, con las respuestas de ejemplo, los adaptadores HTTP producen exactamente las filas de Pereira de este snapshot.
