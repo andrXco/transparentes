@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Registrar una identidad ficticia y emitir su credencial */
+        /** Registrar una identidad ficticia, su caracterización mínima opcional y emitir su credencial */
         post: operations["registerMerchant"];
         delete?: never;
         options?: never;
@@ -68,6 +68,26 @@ export interface paths {
         put?: never;
         /** Canjear el código por la primera credencial privada */
         post: operations["redeemMerchantClaimCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/supports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Iniciar una solicitud de apoyo desde el canal ciudadano
+         * @description Crea un apoyo en estado `registered` para el titular de la credencial. El programa y la entidad receptora se resuelven por la configuración del municipio; el cliente no los envía. Cada titular puede tener como máximo tres solicitudes ciudadanas abiertas (`registered` o `under_review`).
+         */
+        post: operations["createOwnSupport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -389,6 +409,26 @@ export interface components {
             document_type: string;
             document_number: string;
         };
+        /**
+         * @description DIVIPOLA de Pereira
+         * @enum {string}
+         */
+        PilotMunicipality: "66001" | "76001" | "17001";
+        /**
+         * @description Venta ambulante, servicios personales o producción artesanal (pantalla 02)
+         * @enum {string}
+         */
+        EconomicActivity: "street_vending" | "personal_services" | "artisan_production";
+        /** @description Identidad ficticia más una caracterización mínima opcional. No admite datos sensibles. */
+        MerchantRegistrationInput: components["schemas"]["Identity"] & {
+            municipality?: components["schemas"]["PilotMunicipality"];
+            economic_activity?: components["schemas"]["EconomicActivity"];
+        };
+        CitizenSupportInput: {
+            municipality: components["schemas"]["PilotMunicipality"];
+            /** @enum {string} */
+            support_type: "bono" | "insumos" | "capacitacion";
+        };
         Source: {
             organization_id: components["schemas"]["Identifier"];
             system: components["schemas"]["Identifier"];
@@ -690,10 +730,12 @@ export interface operations {
                  * @example {
                  *       "country": "CO",
                  *       "document_type": "CC",
-                 *       "document_number": "DEMO-PEREIRA-01"
+                 *       "document_number": "DEMO-PEREIRA-01",
+                 *       "municipality": "66001",
+                 *       "economic_activity": "street_vending"
                  *     }
                  */
-                "application/json": components["schemas"]["Identity"];
+                "application/json": components["schemas"]["MerchantRegistrationInput"];
             };
         };
         responses: {
@@ -788,6 +830,40 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    createOwnSupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "municipality": "66001",
+                 *       "support_type": "insumos"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CitizenSupportInput"];
+            };
+        };
+        responses: {
+            /** @description Solicitud registrada; `case_id` identifica el caso ante el titular */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnSupport"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Invalid"];
             503: components["responses"]["Unavailable"];
         };
     };
