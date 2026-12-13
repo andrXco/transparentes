@@ -1,0 +1,3 @@
+program_id,program_name,organization_id,organization_name,organization_type
+reactivacion-cali,Reactivación de Cali (ficticio),alcaldia-cali,Alcaldía de Cali (fuente simulada),public
+fondo-reactiva-cali,Fondo Reactiva Cali (ficticio),fondo-demo-cali,Fondo Comercio Demo Cali (entidad ficticia),private

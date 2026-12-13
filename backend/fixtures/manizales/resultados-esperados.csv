@@ -1,0 +1,9 @@
+source_file,row,external_id,identity,first_import,repeat_import,error_code,duplicate_check,case,delivery,effective_amount_cop,cell
+municipal.csv,1,MUN-MAN-0001,DEMO-INTERMUNICIPAL-01,created,unchanged,,review_required,duplicate_intermunicipal,not_delivered,,
+municipal.csv,2,MUN-MAN-0002,DEMO-MAN-02,created,unchanged,,clear,control,delivered,150000,2026-11/bono
+municipal.csv,3,MUN-MAN-0003,DEMO-MAN-03,created,unchanged,,clear,control,delivered,150000,2026-11/bono
+municipal.csv,4,MUN-MAN-0004,DEMO-MAN-04,created,unchanged,,clear,control,delivered,150000,2026-11/bono
+municipal.csv,5,MUN-MAN-0005,DEMO-MAN-05,created,unchanged,,clear,control,delivered,150000,2026-11/bono
+municipal.csv,6,MUN-MAN-0006,DEMO-MAN-06,created,unchanged,,clear,control,delivered,150000,2026-11/bono
+privada.csv,1,FON-MAN-0001,DEMO-MAN-CAP-01,created,unchanged,,clear,control,delivered,80000,2026-11/capacitacion
+privada.csv,2,FON-MAN-0002,DEMO-MAN-CAP-02,created,unchanged,,clear,control,delivered,80000,2026-11/capacitacion
