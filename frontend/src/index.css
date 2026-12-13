@@ -1805,3 +1805,106 @@
     gap: 1rem;
   }
 }
+
+/* Observatory (#25): provenance, privacy note, territorial context and load states. */
+.data-provenance {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.data-badge {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--navy);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.observatory-notice {
+  margin-top: 1rem;
+}
+
+.observatory-error p {
+  margin-bottom: 1rem;
+}
+
+.territory-section {
+  margin-top: 2rem;
+}
+
+.territory-section .panel-heading {
+  flex-wrap: wrap;
+}
+
+.territory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.territory-card h3 {
+  font-size: 1.25rem;
+}
+
+.territory-card ul {
+  margin-top: 0.6rem;
+  list-style: none;
+  padding: 0;
+}
+
+.territory-card li {
+  padding-block: 0.8rem;
+  display: grid;
+  gap: 0.25rem;
+  border-bottom: 1px solid #d7e4df;
+}
+
+.territory-card li:last-child {
+  border-bottom: 0;
+}
+
+.territory-card li > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-size: 0.85rem;
+}
+
+.territory-card li strong {
+  white-space: nowrap;
+}
+
+.territory-card small,
+.territory-empty,
+.territory-warning {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.territory-card a {
+  color: var(--teal);
+  text-decoration: underline;
+}
+
+.territory-warning {
+  margin-bottom: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .territory-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .support-types > div:not(.panel-heading) {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
