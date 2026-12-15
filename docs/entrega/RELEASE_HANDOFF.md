@@ -162,14 +162,14 @@ Las revisiones 0007 y 0009 no existen a propósito. #69 no lleva migración.
 | Pantalla | Archivo | Estado |
 |---|---|---|
 | 01 Inicio | `Home.tsx` | Bloque público en `main`; la consulta del titular está en la PR #87 |
-| 02 y 03 Registro y solicitud | `Register*.tsx` y `Request*.tsx` | PR #87 (borrador). El backend (#67) ya está en `main` |
+| 02 y 03 Solicitud y acuse | `Request.tsx` y `Received.tsx` | PR #87 (borrador). El backend (#67) ya está en `main` |
 | 04 Pasaporte | `Passport.tsx` | PR #87 (borrador) |
 | 05 Observatorio | `Observatory.tsx` | ✅ En `main`, con el mapa de Colombia de la PR #98 |
 | 06 Reporte ciudadano | `Report.tsx` | PR #99, lista |
-| 07 Acceso institucional | Pantallas institucionales | PR #86 (borrador) |
-| 08 Bandeja | Pantallas institucionales | PR #86 |
-| 09 Revisión | Pantallas institucionales | PR #86. Resuelve alertas; integridad y asignación aparecen como «En implementación» |
-| 10 Entrega | Pantallas institucionales | PR #86. Sube y descarga adjuntos |
+| 07 Acceso institucional | `Login.tsx` | PR #86 (borrador) |
+| 08 Bandeja | `Registry.tsx` | PR #86 |
+| 09 Revisión | `Review.tsx` | PR #86. Resuelve alertas; integridad y asignación aparecen como «En implementación» |
+| 10 Entrega | `Delivery.tsx` | PR #86. Sube y descarga adjuntos |
 
 La definición de terminado incluye integración real con la API, estados de carga y de error, 360 px y 1440 px, accesibilidad básica y nada de operaciones simuladas.
 
