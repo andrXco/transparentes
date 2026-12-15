@@ -1,0 +1,26 @@
+services:
+  api:
+    env_file: !reset []
+    ports: !reset []
+    environment:
+      TRANSPARENTES_IDENTITY_KEY: ${QA_KEY}
+      TRANSPARENTES_INSTITUTION_CREDENTIALS: '[{"actor_id":"qa","organization_id":"alcaldia-pereira","token":"${QA_TOKEN}","municipalities":["66001"]}]'
+      TRANSPARENTES_CITIZEN_PROGRAMS: '{"66001":"reactivacion-pereira"}'
+      TRANSPARENTES_CHECKPOINT_PUBLIC_KEY: ${QA_PUBLIC}
+  chrome:
+    image: selenium/standalone-chrome@sha256:581f15bc9b0c9a57bab3fdc1c46341e3b769e0d3a342639242bdee5855d9c905
+    shm_size: 768m
+    environment:
+      SE_NODE_MAX_SESSIONS: "1"
+      SE_ENABLE_TRACING: "false"
+  runner:
+    build: ./qa
+    environment:
+      QA_TOKEN: ${QA_TOKEN}
+    volumes:
+      - scratch:/state
+volumes:
+  scratch:
+networks:
+  default:
+    internal: true

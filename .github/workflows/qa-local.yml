@@ -1,0 +1,20 @@
+name: Local integrated QA
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'qa/**'
+      - '.github/workflows/qa-local.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  selenium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash qa/run.sh
