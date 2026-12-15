@@ -1,4 +1,5 @@
 import { Icon, Button, Stat, PublicHeader } from "../components/ui";
+import { CaseLookup } from "./Passport";
 import type { Page } from "../navigation";
 import { formatCop, formatCount, formatDay, totals } from "./observatory/model";
 import { usePublicData } from "./observatory/usePublicData";
@@ -13,32 +14,14 @@ export default function Home({ go }: { go: (page: Page) => void }) {
     <>
       <PublicHeader go={go} />
       <main>
-        <section className="home-query">
+        <section className="home-query overflow-clip">
           <div className="query-shell">
             <h1>¿Cómo va tu solicitud?</h1>
             <p>Ingresa la referencia que recibiste al completar el registro.</p>
-            <form
-              className="query-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                sessionStorage.setItem("traza-identity-verified", "true");
-                go("passport");
-              }}
-            >
-              <div className="query-fields">
-                <label>
-                  <span>Número de solicitud</span>
-                  <input defaultValue="TRZ-0042" required />
-                </label>
-                <label>
-                  <span>Número de cédula</span>
-                  <input inputMode="numeric" placeholder="Ingresa tu cédula" required />
-                </label>
-              </div>
-              <button type="submit">
-                Consultar estado <Icon name="arrow" />
-              </button>
-            </form>
+            <CaseLookup home onFound={() => go("passport")} />
+            <Button variant="secondary" className="mt-4" onClick={() => go("passport")}>
+              Tengo un código de registro asistido
+            </Button>
           </div>
         </section>
 
