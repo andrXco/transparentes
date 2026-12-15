@@ -21,6 +21,7 @@ El diagrama es lógico. Los nombres, tipos y relaciones orientan el próximo dis
 | `duplicate_alert` | ID (PK), apoyo evaluado y apoyo candidato (dos FK a `support`), regla, motivo, estado y resolución. |
 | `citizen_report` | ID (PK), apoyo opcional (FK), categoría, descripción, fecha, estado y referencia de acuse. |
 | `delivery_evidence` | ID (PK), evento de entrega o corrección (FK a `support_event`), `sha256`, tipo real del archivo (PDF, JPEG o PNG), tamaño en bytes, actor que lo subió y fecha. El archivo vive en el volumen persistente con su `sha256` como nombre, fuera de SQLite. La evidencia no forma parte de `canonical_event_v1` ni de la cadena de hashes. |
+| `support_assignment` | Secuencia (PK), apoyo (FK a `support`), funcionario asignado (`actor_id` de la misma organización, o NULL al desasignar), actor que asignó y fecha (#89). Solo inserción: triggers de SQLite rechazan `UPDATE` y `DELETE`. La asignación vigente es la última fila del apoyo. No forma parte de `canonical_event_v1` ni de la cadena de hashes. |
 
 `support` identifica el caso trazable aunque la primera evidencia sea una solicitud o una declaración institucional importada. Solicitudes, aprobaciones y entregas se representan como eventos del caso. Como propuesta inicial, el estado puede avanzar de registrado a revisión, aprobado y entregado, con rechazo cuando lo declare la entidad. Una confirmación del comerciante y un resultado de recuperación se representan por separado. Si se incorporan entregas parciales, su contabilización y representación requieren acordar el contrato.
 

@@ -17,6 +17,8 @@ class InstitutionalCredential(BaseModel):
     organization_id: Annotated[str, Field(min_length=1, max_length=64)]
     token: Annotated[SecretStr, Field(min_length=32, max_length=256)]
     municipalities: list[PilotMunicipality] = Field(default_factory=list)
+    # Optional role label shown to colleagues of the same entity (#89); never a person's PII.
+    display_name: Annotated[str, Field(min_length=1, max_length=80)] | None = None
 
 
 SUPPRESSION_THRESHOLD = 5

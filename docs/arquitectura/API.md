@@ -110,8 +110,8 @@ El cliente de `frontend/src/api/` usa tipos generados desde `openapi.yaml` (`pnp
 ## Lectura institucional de apoyos
 
 `GET /v1/supports` requiere una credencial institucional y lista los apoyos de
-su organización. Admite los filtros combinables `municipality`, `status` y
-`has_open_alert`. Usa `limit` (25 por defecto, máximo 100) y `offset` (0 por
+su organización. Admite los filtros combinables `municipality`, `status`,
+`has_open_alert` y `assigned_to`. Usa `limit` (25 por defecto, máximo 100) y `offset` (0 por
 defecto). La respuesta contiene `items` y `next_offset`, que es `null` en la
 última página. El orden es por fecha de registro descendente y por ID en caso de
 empate. `GET /v1/supports?limit=1` permite validar la credencial (401 si es inválida).
@@ -121,6 +121,14 @@ registro y las alertas direccionales del apoyo. Una alerta pendiente suma a
 `open_alerts`. La contraparte se describe por municipio y programa. Las fechas
 `registered_at` y `updated_at` corresponden al primer y último evento registrados.
 Para IDs inexistentes o de otra organización, la respuesta es 404.
+
+## Asignación a funcionarios
+
+`GET /v1/institution/officials` lista los funcionarios con credencial de la misma organización (`actor_id` y `display_name`, una etiqueta de rol opcional sin datos personales), ordenados por `actor_id`. Nunca expone tokens ni funcionarios de otra entidad.
+
+`POST /v1/supports/{id}/assignment` con `{assigned_to}` asigna un apoyo propio a uno de esos funcionarios; `assigned_to: null` quita la asignación vigente. Solo la entidad dueña puede hacerlo: un apoyo ajeno o inexistente responde `404 not_found`, un funcionario de otra entidad o desconocido responde `422 invalid_request` y repetir la asignación vigente responde `409 invalid_transition`. La respuesta (`201`) incluye `support_id`, `assigned_to`, `assigned_by` y `assigned_at`.
+
+Cada cambio se guarda como una fila nueva de `support_assignment`, que no admite actualizaciones ni borrados, de modo que el historial de quién asignó a quién y cuándo es auditable. La asignación vigente es la última fila y aparece como `assigned_to` (o `null`) en `GET /v1/supports` y `GET /v1/supports/{id}`. `canonical_event_v1` y la cadena de hashes no cambian.
 
 ## Evidencia de entregas
 
